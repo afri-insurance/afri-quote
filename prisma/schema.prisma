@@ -92,3 +92,9 @@ model Policy {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+model SubscriptionStatus {
+  id        Int    @id
+  code      String @unique @db.VarChar(40)
+  label     String @db.VarChar(120)
+  sortOrder Int
+}

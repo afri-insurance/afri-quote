@@ -55,9 +55,10 @@ model User {
   isGuest      Boolean @default(true)
   passwordHash String? @db.VarChar(255)
 
-  accounts Account[]
-  sessions Session[]
-  policies Policy[]
+  accounts      Account[]
+  sessions      Session[]
+  policies      Policy[]
+  subscriptions Subscription[]
 }
 
 model VerificationToken {
@@ -97,4 +98,28 @@ model SubscriptionStatus {
   code      String @unique @db.VarChar(40)
   label     String @db.VarChar(120)
   sortOrder Int
+
+  subscriptions Subscription[]
+}
+
+/// An online subscription to a product.
+/// premiumAmount is always computed by the server, never sent by the browser.
+model Subscription {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  userId         String   @db.VarChar(191)
+  productId      String   @db.VarChar(40)
+  /// What the customer selected (formula, option...), used to recompute the price.
+  quoteSelection Json
+  /// Annual premium in FCFA (XAF has no decimals).
+  premiumAmount  Int
+  /// 1 = DRAFT (see SubscriptionStatus).
+  statusId       Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user   User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status SubscriptionStatus @relation(fields: [statusId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([statusId])
 }

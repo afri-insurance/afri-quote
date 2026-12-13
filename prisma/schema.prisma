@@ -100,6 +100,8 @@ model SubscriptionStatus {
   sortOrder Int
 
   subscriptions Subscription[]
+  historyFrom   SubscriptionStatusHistory[] @relation("HistoryFromStatus")
+  historyTo     SubscriptionStatusHistory[] @relation("HistoryToStatus")
 }
 
 /// An online subscription to a product.
@@ -117,9 +119,29 @@ model Subscription {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  user   User               @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status SubscriptionStatus @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  user          User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  statusHistory SubscriptionStatusHistory[]
 
   @@index([userId])
   @@index([statusId])
+}
+
+/// Audit trail: one row per status change of a subscription.
+/// Append-only: a database trigger refuses any UPDATE or DELETE.
+model SubscriptionStatusHistory {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId String   @db.VarChar(191)
+  /// null when the subscription is created.
+  fromStatusId   Int?
+  toStatusId     Int
+  /// Why the status changed (e.g. payment reference). Never personal data.
+  reason         String?  @db.VarChar(255)
+  changedAt      DateTime @default(now())
+
+  subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  fromStatus   SubscriptionStatus? @relation("HistoryFromStatus", fields: [fromStatusId], references: [id], onDelete: Restrict)
+  toStatus     SubscriptionStatus  @relation("HistoryToStatus", fields: [toStatusId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
 }

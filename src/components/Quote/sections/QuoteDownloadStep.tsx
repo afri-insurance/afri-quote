@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { DownloadIcon } from "lucide-react";
 
 import Button from "@/components/ui/button/Button";
@@ -14,6 +15,8 @@ interface QuoteDownloadStepProps {
   summaryAmountLabel: string;
   summaryAmountValue: string;
   onBack: () => void;
+  /** Optional main action shown next to the download (e.g. "Souscrire"). */
+  primaryAction?: ReactNode;
 }
 
 export function QuoteDownloadStep({
@@ -24,6 +27,7 @@ export function QuoteDownloadStep({
   summaryAmountLabel,
   summaryAmountValue,
   onBack,
+  primaryAction,
 }: QuoteDownloadStepProps) {
   const handleDownload = () => {
     downloadQuoteDocument(filename, documentContent);
@@ -39,15 +43,18 @@ export function QuoteDownloadStep({
           <span className="font-bold">{summaryAmountValue}</span>
         </p>
 
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleDownload}
-          startIcon={<DownloadIcon className="h-4 w-4" />}
-          className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
-        >
-          Télécharger le devis
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          {primaryAction}
+          <Button
+            type="button"
+            variant={primaryAction ? "outline" : "primary"}
+            onClick={handleDownload}
+            startIcon={<DownloadIcon className="h-4 w-4" />}
+            className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
+          >
+            Télécharger le devis
+          </Button>
+        </div>
       </div>
 
       <QuoteStepNavigation

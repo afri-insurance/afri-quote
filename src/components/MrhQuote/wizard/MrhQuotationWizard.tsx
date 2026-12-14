@@ -34,6 +34,8 @@ export function MrhQuotationWizard({ onWizardStateChange }: MrhQuotationWizardPr
     (stepCode: string, form: MrhQuoteFormInput) => {
       const sp = buildMrhQuoteWizardSearchParams({ stepCode, form });
       router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      // Show the new step from the top, not where the previous one ended.
+      window.scrollTo({ top: 0, behavior: "smooth" });
     },
     [pathname, router],
   );

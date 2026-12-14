@@ -69,3 +69,20 @@ export function assertTransition(
   }
   return to;
 }
+
+/**
+ * Database id of a status. Ids follow the order of SUBSCRIPTION_STATUSES,
+ * starting at 1 (checked against the migration by a test).
+ */
+export function statusIdOf(status: SubscriptionStatus): number {
+  return SUBSCRIPTION_STATUSES.indexOf(status) + 1;
+}
+
+/** Status code of a database id. Throws if the id is unknown. */
+export function statusCodeOf(id: number): SubscriptionStatus {
+  const status = SUBSCRIPTION_STATUSES[id - 1];
+  if (!Number.isInteger(id) || status === undefined) {
+    throw new Error(`Unknown subscription status id: ${id}`);
+  }
+  return status;
+}

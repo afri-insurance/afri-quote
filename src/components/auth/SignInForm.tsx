@@ -7,6 +7,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Button from "@/components/ui/button/Button";
 import Link from "next/link";
 import Image from "next/image";
+import { EmailLinkSignInForm } from "@/components/auth/EmailLinkSignInForm";
+import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 interface ICredentialsForm {
   email: string;
@@ -22,6 +24,7 @@ export default function SignInForm() {
   const router = useRouter();
   const urlError = searchParams.get("error");
   const passwordCreated = searchParams.get("passwordCreated") === "1";
+  const callbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
 
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(
@@ -39,7 +42,7 @@ export default function SignInForm() {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
-    await signIn("google", { callbackUrl: "/dashboard" });
+    await signIn("google", { callbackUrl });
   };
 
   const handleLogin = async (data: ICredentialsForm) => {
@@ -60,7 +63,7 @@ export default function SignInForm() {
     }
 
     if (result?.ok) {
-      router.push("/dashboard");
+      router.push(callbackUrl);
     }
   };
 
@@ -226,6 +229,16 @@ export default function SignInForm() {
             {isSubmitting ? "Connexion…" : "Se connecter"}
           </Button>
         </form>
+
+        {/* Email link: sign-in and account creation without password */}
+        <div className="flex items-center gap-3 my-6">
+          <hr className="flex-1 border-gray-200 dark:border-gray-700" />
+          <span className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+            ou
+          </span>
+          <hr className="flex-1 border-gray-200 dark:border-gray-700" />
+        </div>
+        <EmailLinkSignInForm callbackUrl={callbackUrl} />
 
         {/* Forgot / first login link */}
         <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400 flex flex-col items-center">

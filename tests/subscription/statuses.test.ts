@@ -6,6 +6,8 @@ import {
   assertTransition,
   canTransition,
   isValidStatus,
+  statusCodeOf,
+  statusIdOf,
 } from "@/server/subscription/statuses";
 
 describe("subscription state machine", () => {
@@ -53,5 +55,25 @@ describe("subscription state machine", () => {
     expect(isValidStatus("MADE_UP_STATUS")).toBe(false);
     expect(isValidStatus(42)).toBe(false);
     expect(isValidStatus(undefined)).toBe(false);
+  });
+});
+
+describe("status ids", () => {
+  it("gives each status its database id", () => {
+    expect(statusIdOf("DRAFT")).toBe(1);
+    expect(statusIdOf("PAID")).toBe(5);
+    expect(statusIdOf("CANCELLED")).toBe(7);
+  });
+
+  it("finds the status back from its id", () => {
+    for (const status of SUBSCRIPTION_STATUSES) {
+      expect(statusCodeOf(statusIdOf(status))).toBe(status);
+    }
+  });
+
+  it("throws on an unknown id", () => {
+    expect(() => statusCodeOf(0)).toThrow();
+    expect(() => statusCodeOf(8)).toThrow();
+    expect(() => statusCodeOf(1.5)).toThrow();
   });
 });

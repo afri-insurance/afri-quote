@@ -4,8 +4,10 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import EmailProvider from "next-auth/providers/email";
 import GoogleProvider from "next-auth/providers/google";
+import { createTransport } from "nodemailer";
 
 import { prisma } from "@/lib/prisma";
+import { sendSignInLink } from "@/server/auth/send-sign-in-link";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -29,6 +31,19 @@ export const authOptions: NextAuthOptions = {
         },
       },
       from: process.env.EMAIL_FROM,
+      sendVerificationRequest: ({ identifier, url, provider }) =>
+        sendSignInLink(
+          { email: identifier, url },
+          {
+            environment: process.env.NODE_ENV,
+            log: (message) => console.info(message),
+            sendMail: (email) =>
+              createTransport(provider.server).sendMail({
+                ...email,
+                from: provider.from,
+              }),
+          },
+        ),
     }),
     CredentialsProvider({
       name: "credentials",

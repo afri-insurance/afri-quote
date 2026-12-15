@@ -122,6 +122,7 @@ model Subscription {
   user          User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
   status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
   statusHistory SubscriptionStatusHistory[]
+  persons       SubscriptionPerson[]
 
   @@index([userId])
   @@index([statusId])
@@ -142,6 +143,27 @@ model SubscriptionStatusHistory {
   subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
   fromStatus   SubscriptionStatus? @relation("HistoryFromStatus", fields: [fromStatusId], references: [id], onDelete: Restrict)
   toStatus     SubscriptionStatus  @relation("HistoryToStatus", fields: [toStatusId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+}
+
+/// A person insured by a subscription (policyholder, spouse, parent, child).
+/// Personal data: never logged, only what the contract needs.
+model SubscriptionPerson {
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId   String   @db.VarChar(191)
+  /// POLICYHOLDER, SPOUSE, PARENT or CHILD (checked by the database).
+  role             String   @db.VarChar(20)
+  firstName        String   @db.VarChar(100)
+  lastName         String   @db.VarChar(100)
+  birthDate        DateTime @db.Date
+  /// Policyholder only (used for the SMS signature code).
+  phone            String?  @db.VarChar(20)
+  /// Policyholder only (national ID card or passport number).
+  idDocumentNumber String?  @db.VarChar(50)
+  createdAt        DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 
   @@index([subscriptionId])
 }

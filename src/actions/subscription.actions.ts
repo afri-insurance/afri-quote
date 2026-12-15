@@ -4,7 +4,12 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/auth";
 import { getSubscribableProduct } from "@/server/subscription/products";
+import { prismaPersonsStore } from "@/server/subscription/prisma-persons-store";
 import { prismaSubscriptionStore } from "@/server/subscription/prisma-subscription-store";
+import {
+  saveSubscriptionPersons,
+  type SavePersonsResult,
+} from "@/server/subscription/save-persons";
 import {
   startSubscription,
   type StartSubscriptionResult,
@@ -31,5 +36,25 @@ export async function startSubscriptionAction(
       findSubscribableProduct: getSubscribableProduct,
     },
     { productId, selection },
+  );
+}
+
+/**
+ * Server action called by the "insured persons" form.
+ * Public endpoint: both parameters are unknown and checked on the server;
+ * only the owner of the subscription can save, and only before signing.
+ */
+export async function saveSubscriptionPersonsAction(
+  subscriptionId: unknown,
+  persons: unknown,
+): Promise<SavePersonsResult> {
+  return saveSubscriptionPersons(
+    {
+      store: prismaPersonsStore,
+      getSignedInUserId,
+      findSubscribableProduct: getSubscribableProduct,
+      today: () => new Date(),
+    },
+    { subscriptionId, persons },
   );
 }

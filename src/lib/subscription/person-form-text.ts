@@ -1,0 +1,51 @@
+import type {
+  PersonErrorCode,
+  PersonField,
+} from "@/server/subscription/persons/validate-persons";
+import type {
+  AgeRange,
+  InsuredRole,
+} from "@/server/subscription/products/types";
+
+/** Title of each person's block in the form. */
+const ROLE_TITLES: Record<InsuredRole, string> = {
+  POLICYHOLDER: "Assuré principal (vous)",
+  SPOUSE: "Conjoint(e)",
+  PARENT: "Parent (père, mère ou beau-parent)",
+  CHILD: "Enfant",
+};
+
+/** Message shown to the customer for each error code. */
+const ERROR_MESSAGES: Record<PersonErrorCode, string> = {
+  INVALID_FORM: "Le formulaire n'est pas valide. Merci de recharger la page.",
+  MISSING_PERSON: "Merci de renseigner cette personne.",
+  UNEXPECTED_PERSON: "Cette personne n'est pas couverte par votre formule.",
+  DUPLICATE_PERSON: "Cette personne est renseignée deux fois.",
+  INVALID_NAME:
+    "Lettres uniquement (accents, espaces, tirets et apostrophes acceptés).",
+  INVALID_BIRTH_DATE: "Date de naissance invalide.",
+  AGE_OUT_OF_RANGE: "L'âge n'est pas couvert par ce produit.",
+  INVALID_PHONE: "Numéro mobile camerounais attendu (ex. 6 90 12 34 56).",
+  INVALID_ID_DOCUMENT:
+    "Numéro de CNI ou de passeport invalide (lettres et chiffres).",
+};
+
+export function roleTitle(role: InsuredRole): string {
+  return ROLE_TITLES[role];
+}
+
+export function personErrorMessage(code: PersonErrorCode): string {
+  return ERROR_MESSAGES[code];
+}
+
+/** Hint under the birth date, e.g. "Entre 18 et 64 ans". */
+export function ageHint(range: AgeRange | undefined): string | null {
+  return range ? `Entre ${range.min} et ${range.max} ans` : null;
+}
+
+/** Fields shown for a role: phone and ID document for the policyholder only. */
+export function fieldsForRole(role: InsuredRole): PersonField[] {
+  return role === "POLICYHOLDER"
+    ? ["firstName", "lastName", "birthDate", "phone", "idDocumentNumber"]
+    : ["firstName", "lastName", "birthDate"];
+}

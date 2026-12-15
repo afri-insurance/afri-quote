@@ -4,17 +4,8 @@ import {
   parseHemleOptionId,
 } from "@/lib/hemle/calculate-hemle-quote";
 
+import { readField } from "../read-field";
 import type { ProductPricer } from "./types";
-
-/** Reads one field of an unknown object, or undefined. */
-function readField(raw: unknown, field: string): unknown {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return undefined;
-  }
-  return Object.hasOwn(raw, field)
-    ? (raw as Record<string, unknown>)[field]
-    : undefined;
-}
 
 /**
  * Prices an Afri Hemlé selection: { formula, option, withChild }.

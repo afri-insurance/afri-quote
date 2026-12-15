@@ -8,8 +8,16 @@
 /** Group company that carries the product (Mercure Vie or Non-Vie). */
 export type Company = "AFRILIFE" | "AFRI_INSURANCE";
 
+/** Roles of a person in the contract (also checked by the database). */
+export const INSURED_ROLES = [
+  "POLICYHOLDER",
+  "SPOUSE",
+  "PARENT",
+  "CHILD",
+] as const;
+
 /** Role of a person in the contract. */
-export type InsuredRole = "POLICYHOLDER" | "SPOUSE" | "PARENT" | "CHILD";
+export type InsuredRole = (typeof INSURED_ROLES)[number];
 
 /** Ages allowed at subscription, bounds included. */
 export interface AgeRange {

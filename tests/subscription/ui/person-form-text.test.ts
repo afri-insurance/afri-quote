@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ageHint,
+  fieldsForRole,
+  personErrorMessage,
+  roleTitle,
+} from "@/lib/subscription/person-form-text";
+import type { PersonErrorCode } from "@/server/subscription/persons/validate-persons";
+import { INSURED_ROLES } from "@/server/subscription/products/types";
+
+const ALL_CODES: PersonErrorCode[] = [
+  "INVALID_FORM",
+  "MISSING_PERSON",
+  "UNEXPECTED_PERSON",
+  "DUPLICATE_PERSON",
+  "INVALID_NAME",
+  "INVALID_BIRTH_DATE",
+  "AGE_OUT_OF_RANGE",
+  "INVALID_PHONE",
+  "INVALID_ID_DOCUMENT",
+];
+
+describe("person form texts", () => {
+  it("has a title for every role", () => {
+    for (const role of INSURED_ROLES) {
+      expect(roleTitle(role).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("has a customer message for every error code", () => {
+    for (const code of ALL_CODES) {
+      expect(personErrorMessage(code).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("writes the age hint from the product rules", () => {
+    expect(ageHint({ min: 18, max: 64 })).toBe("Entre 18 et 64 ans");
+    expect(ageHint(undefined)).toBeNull();
+  });
+
+  it("asks phone and ID document from the policyholder only", () => {
+    expect(fieldsForRole("POLICYHOLDER")).toContain("phone");
+    expect(fieldsForRole("PARENT")).toEqual(["firstName", "lastName", "birthDate"]);
+  });
+});

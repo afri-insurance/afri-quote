@@ -6,7 +6,6 @@ import { FileSignature } from "lucide-react";
 
 import Button from "@/components/ui/button/Button";
 import { startSubscriptionAction } from "@/actions/subscription.actions";
-import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 
 interface StartSubscriptionButtonProps {
   productId: string;
@@ -35,7 +34,6 @@ export function StartSubscriptionButton({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [startedPremium, setStartedPremium] = useState<number | null>(null);
 
   const handleClick = () => {
     setErrorMessage(null);
@@ -45,7 +43,7 @@ export function StartSubscriptionButton({
         const result = await startSubscriptionAction(productId, selection);
 
         if (result.ok) {
-          setStartedPremium(result.premiumAmount);
+          router.push(`/souscription/${encodeURIComponent(result.subscriptionId)}`);
           return;
         }
 
@@ -65,19 +63,6 @@ export function StartSubscriptionButton({
       }
     });
   };
-
-  if (startedPremium !== null) {
-    return (
-      <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-        Votre souscription est enregistrée. Prime annuelle :{" "}
-        <span className="font-bold">
-          {formatAutoAmount(startedPremium, "FCFA")}
-        </span>
-        . La suite du parcours (informations, signature, paiement) arrive
-        bientôt.
-      </p>
-    );
-  }
 
   return (
     <div className="space-y-2">

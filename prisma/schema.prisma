@@ -124,7 +124,7 @@ model Subscription {
   statusHistory SubscriptionStatusHistory[]
   persons       SubscriptionPerson[]
   signatureChallenges SignatureChallenge[]
-
+  signature     SubscriptionSignature?
   @@index([userId])
   @@index([statusId])
 }
@@ -186,6 +186,28 @@ model SignatureChallenge {
   createdAt      DateTime  @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  signature    SubscriptionSignature?
 
   @@index([subscriptionId, createdAt])
+}
+/// Proof that a customer signed a subscription with an SMS code.
+/// Append-only: a database trigger refuses any UPDATE or DELETE.
+model SubscriptionSignature {
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  /// One signature per subscription.
+  subscriptionId   String   @unique @db.VarChar(191)
+  /// The SMS code used to sign: a code signs only once.
+  challengeId      String   @unique @db.VarChar(191)
+  /// Phone that received the code.
+  phone            String   @db.VarChar(20)
+  /// Version of the consent texts accepted (see signature-consents.ts).
+  consentsVersion  String   @db.VarChar(40)
+  /// Ids of the consents accepted.
+  acceptedConsents Json
+  /// SHA-256 fingerprint of what was signed (see review-hash.ts).
+  contentHash      String   @db.Char(64)
+  signedAt         DateTime @default(now())
+
+  subscription Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  challenge    SignatureChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
 }

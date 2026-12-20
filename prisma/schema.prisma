@@ -123,6 +123,7 @@ model Subscription {
   status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
   statusHistory SubscriptionStatusHistory[]
   persons       SubscriptionPerson[]
+  signatureChallenges SignatureChallenge[]
 
   @@index([userId])
   @@index([statusId])
@@ -166,4 +167,25 @@ model SubscriptionPerson {
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 
   @@index([subscriptionId])
+}
+/// A signature code sent by SMS ("Vérifiez et signez" step).
+/// Only a keyed hash of the code is stored, never the code itself.
+model SignatureChallenge {
+  id             String    @id @db.VarChar(191)
+  subscriptionId String    @db.VarChar(191)
+  /// HMAC-SHA256 of the code: 64 hex characters (checked by the database).
+  codeHash       String    @db.Char(64)
+  /// Phone the code was sent to (evidence of the signature).
+  phone          String    @db.VarChar(20)
+  expiresAt      DateTime
+  /// Wrong codes typed, 5 at most (checked by the database).
+  attempts       Int       @default(0)
+  /// Set when the code is used to sign: a code works only once.
+  consumedAt     DateTime?
+  /// Also the time the SMS was sent (used to limit sends).
+  createdAt      DateTime  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, createdAt])
 }

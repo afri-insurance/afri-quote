@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { hasAcceptedAllConsents, SIGNATURE_CONSENTS } from "@/lib/subscription/signature-consents";
-import { formatWaitTime, signatureCodeErrorMessage } from "@/lib/subscription/signature-text";
+import {
+  formatWaitTime,
+  signatureCodeErrorMessage,
+  signatureErrorMessage,
+} from "@/lib/subscription/signature-text";
 
 describe("hasAcceptedAllConsents", () => {
   const all = SIGNATURE_CONSENTS.map((consent) => consent.id);
@@ -44,5 +48,21 @@ describe("formatWaitTime", () => {
     [660, "11 minutes"],
   ])("writes %i seconds as %s", (seconds, expected) => {
     expect(formatWaitTime(seconds)).toBe(expected);
+  });
+});
+
+describe("signatureErrorMessage", () => {
+  it.each([
+    [3, "Il vous reste 3 essais."],
+    [1, "Il vous reste 1 essai."],
+    [0, "Merci de demander un nouveau code."],
+  ])("tells the attempts left (%i)", (attemptsLeft, expected) => {
+    expect(
+      signatureErrorMessage({ ok: false, error: "WRONG_CODE", attemptsLeft }),
+    ).toContain(expected);
+  });
+
+  it("explains an expired code", () => {
+    expect(signatureErrorMessage({ ok: false, error: "EXPIRED" })).toContain("expiré");
   });
 });

@@ -17,6 +17,11 @@ import {
   type SavePersonsResult,
 } from "@/server/subscription/save-persons";
 import { prismaChallengeStore } from "@/server/subscription/signature/prisma-challenge-store";
+import { prismaSignatureStore } from "@/server/subscription/signature/prisma-signature-store";
+import {
+  signSubscription,
+  type SignSubscriptionResult,
+} from "@/server/subscription/signature/sign-subscription";
 import {
   requestSignatureCode,
   type RequestSignatureCodeResult,
@@ -30,6 +35,13 @@ import {
 async function getSignedInUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
   return session?.user?.id ?? null;
+}
+/** Review of a subscription only if it belongs to this user, otherwise null. */
+async function loadOwnedReview(subscriptionId: string, userId: string) {
+  const subscription = await loadOwnedSubscription(subscriptionId, userId);
+  return subscription
+    ? buildSubscriptionReview(subscription, getSubscribableProduct(subscription.productId))
+    : null;
 }
 
 /**
@@ -83,15 +95,7 @@ export async function requestSignatureCodeAction(
   return requestSignatureCode(
     {
       getSignedInUserId,
-      loadOwnedReview: async (id, userId) => {
-        const subscription = await loadOwnedSubscription(id, userId);
-        return subscription
-          ? buildSubscriptionReview(
-              subscription,
-              getSubscribableProduct(subscription.productId),
-            )
-          : null;
-      },
+      loadOwnedReview,
       store: prismaChallengeStore,
       sendSms: (sms) =>
         sendSms(sms, {
@@ -104,5 +108,27 @@ export async function requestSignatureCodeAction(
       secret: getSignatureCodeSecret(),
     },
     { subscriptionId, consents },
+  );
+}
+/**
+ * Server action called by "Signer ma demande".
+ * Public endpoint: every parameter is unknown and checked on the server;
+ * only the owner can sign, with the last code sent, what the page showed.
+ */
+export async function signSubscriptionAction(
+  subscriptionId: unknown,
+  code: unknown,
+  consents: unknown,
+  reviewHash: unknown,
+): Promise<SignSubscriptionResult> {
+  return signSubscription(
+    {
+      getSignedInUserId,
+      loadOwnedReview,
+      store: prismaSignatureStore,
+      now: () => new Date(),
+      secret: getSignatureCodeSecret(),
+    },
+    { subscriptionId, code, consents, reviewHash },
   );
 }

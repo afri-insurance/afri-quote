@@ -9,7 +9,10 @@ import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
 import { SignatureConsentForm } from "@/components/Subscription/SignatureConsentForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
 import { roleTitle } from "@/lib/subscription/person-form-text";
-import { SIGNATURE_CONSENTS } from "@/lib/subscription/signature-consents";
+import {
+  SIGNATURE_CONSENTS,
+  SIGNATURE_CONSENTS_VERSION,
+} from "@/lib/subscription/signature-consents";
 import {
   formatBirthDate,
   SUBSCRIPTION_STEP_LABELS,
@@ -17,6 +20,7 @@ import {
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getProduct } from "@/server/subscription/products";
 import { buildSubscriptionReview } from "@/server/subscription/review/build-review";
+import { computeReviewHash } from "@/server/subscription/review/review-hash";
 
 export const metadata: Metadata = {
   title: "Vérifiez et signez | Afri Insurance",
@@ -118,11 +122,12 @@ export default async function SubscriptionSignaturePage({
             </ul>
           </section>
 
-          <SignatureConsentForm
+        <SignatureConsentForm
             subscriptionId={review.subscriptionId}
             consents={SIGNATURE_CONSENTS}
             phoneMasked={review.signaturePhoneMasked}
-          />
+            reviewHash={computeReviewHash(review, SIGNATURE_CONSENTS_VERSION)}
+        />
         </div>
       </QuotePageLayout>
     </div>

@@ -1,4 +1,5 @@
 import type { RequestSignatureCodeResult } from "@/server/subscription/signature/request-signature-code";
+import type { SignSubscriptionResult } from "@/server/subscription/signature/sign-subscription";
 
 type RequestError = Extract<RequestSignatureCodeResult, { ok: false }>;
 
@@ -26,6 +27,33 @@ export function signatureCodeErrorMessage(result: RequestError): string {
       return `Merci de patienter ${formatWaitTime(result.retryAfterSeconds)} avant de demander un nouveau code.`;
     case "SMS_FAILED":
       return "L'envoi du SMS a échoué. Merci de réessayer dans quelques instants.";
+    case "INVALID_DATA":
+      return "Votre dossier est incomplet. Merci de vérifier vos informations.";
+    default:
+      return GENERIC_ERROR;
+  }
+}
+
+type SignError = Extract<SignSubscriptionResult, { ok: false }>;
+
+/** Message shown to the customer when the signature failed. */
+export function signatureErrorMessage(result: SignError): string {
+  switch (result.error) {
+    case "WRONG_CODE":
+      return result.attemptsLeft > 0
+        ? `Code incorrect. Il vous reste ${result.attemptsLeft} essai${result.attemptsLeft > 1 ? "s" : ""}.`
+        : "Code incorrect. Merci de demander un nouveau code.";
+    case "INVALID_FORMAT":
+      return "Le code contient 6 chiffres.";
+    case "EXPIRED":
+      return "Ce code a expiré. Merci de demander un nouveau code.";
+    case "LOCKED":
+      return "Trop d'essais. Merci de demander un nouveau code.";
+    case "NO_CODE":
+    case "USED":
+      return "Merci de demander un nouveau code de signature.";
+    case "CONSENTS_REQUIRED":
+      return "Merci d'accepter tous les engagements avant de signer.";
     case "INVALID_DATA":
       return "Votre dossier est incomplet. Merci de vérifier vos informations.";
     default:

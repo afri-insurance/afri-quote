@@ -1,0 +1,130 @@
+import type { SubscriptionPageData } from "../load-subscription-page";
+import { getRequiredRoles } from "../persons/required-roles";
+import {
+  describeSelection,
+  type SelectionLine,
+} from "../pricing/describe-selection";
+import {
+  INSURED_ROLES,
+  type InsuredRole,
+  type ProductConfig,
+} from "../products/types";
+
+/** A person as shown on the review page. */
+export interface ReviewPerson {
+  role: InsuredRole;
+  firstName: string;
+  lastName: string;
+  /** "YYYY-MM-DD". */
+  birthDate: string;
+  /** Policyholder only. */
+  phone: string | null;
+  /** Policyholder only. */
+  idDocumentNumber: string | null;
+}
+
+/** Everything the customer reviews, and signs, before paying. */
+export interface SubscriptionReview {
+  subscriptionId: string;
+  productId: string;
+  productName: string;
+  selection: SelectionLine[];
+  /** Annual premium in FCFA, computed by the server. */
+  premiumAmount: number;
+  /** Policyholder first, then spouse, parent and children. */
+  persons: ReviewPerson[];
+  /** Phone that receives the signature code, last two digits only. */
+  signaturePhoneMasked: string;
+}
+
+export type BuildReviewError = "NOT_READY" | "INVALID_DATA";
+
+export type BuildReviewResult =
+  | { ok: true; review: SubscriptionReview }
+  | { ok: false; error: BuildReviewError };
+
+const INVALID_DATA: BuildReviewResult = { ok: false, error: "INVALID_DATA" };
+
+function isInsuredRole(value: string): value is InsuredRole {
+  return (INSURED_ROLES as readonly string[]).includes(value);
+}
+
+function roleOrder(role: InsuredRole): number {
+  return INSURED_ROLES.indexOf(role);
+}
+
+/** "+237690123456" -> "+237 6•• •• •• 56". Null if not a Cameroon mobile. */
+export function maskCameroonMobile(phone: string): string | null {
+  const match = /^\+2376\d{6}(\d{2})$/.exec(phone);
+  return match ? `+237 6•• •• •• ${match[1]}` : null;
+}
+
+/**
+ * Builds the review the customer signs.
+ * Pure function: the caller loads the subscription (ownership checked)
+ * and the product.
+ */
+export function buildSubscriptionReview(
+  subscription: SubscriptionPageData,
+  product: ProductConfig | null,
+): BuildReviewResult {
+  // Only a subscription whose persons are saved can be reviewed and signed.
+  if (subscription.status !== "DETAILS_COMPLETED") {
+    return { ok: false, error: "NOT_READY" };
+  }
+  if (product === null || product.id !== subscription.productId) {
+    return INVALID_DATA;
+  }
+
+  const selection = describeSelection(
+    subscription.productId,
+    subscription.selection,
+  );
+  const requiredRoles = getRequiredRoles(
+    subscription.productId,
+    subscription.selection,
+  );
+  if (selection === null || requiredRoles === null) {
+    return INVALID_DATA;
+  }
+
+  const persons: ReviewPerson[] = [];
+  for (const person of subscription.persons) {
+    if (!isInsuredRole(person.role)) {
+      return INVALID_DATA;
+    }
+    persons.push({ ...person, role: person.role });
+  }
+  persons.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
+
+  // The saved persons must be exactly those covered by the formula.
+  const savedRoles = persons.map((person) => person.role).join(",");
+  const expectedRoles = [...requiredRoles]
+    .sort((a, b) => roleOrder(a) - roleOrder(b))
+    .join(",");
+  if (savedRoles !== expectedRoles) {
+    return INVALID_DATA;
+  }
+
+  const holder = persons[0];
+  const signaturePhoneMasked =
+    holder.role === "POLICYHOLDER" && holder.phone !== null
+      ? maskCameroonMobile(holder.phone)
+      : null;
+  if (signaturePhoneMasked === null) {
+    return INVALID_DATA;
+  }
+
+  return {
+    ok: true,
+    review: {
+      subscriptionId: subscription.id,
+      productId: product.id,
+      productName: product.name,
+      selection,
+      premiumAmount: subscription.premiumAmount,
+      persons,
+      signaturePhoneMasked,
+    },
+  };
+}

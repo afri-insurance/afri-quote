@@ -116,10 +116,15 @@ export function InsuredPersonsForm({
           }
           return;
         }
-        if (result.error === "NOT_SIGNED_IN") {
-          router.push(
-            `/auth/signin?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
+        if (result.error === "PRODUCT_UNAVAILABLE") {
+          setGeneralError(
+            "Ce produit n'est pas encore disponible à la souscription en ligne.",
           );
+          return;
+        }
+        if (result.error === "NOT_EDITABLE" || result.error === "CONFLICT") {
+          // Signed in the meantime, or changed in another tab: show the current state.
+          router.refresh();
           return;
         }
         setGeneralError(UNKNOWN_ERROR);

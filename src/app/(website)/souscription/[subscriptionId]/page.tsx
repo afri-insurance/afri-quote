@@ -6,8 +6,9 @@ import { authOptions } from "@/auth";
 import { QuotePageLayout } from "@/components/Quote/layout/QuotePageLayout";
 import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
 import { InsuredPersonsForm } from "@/components/Subscription/InsuredPersonsForm";
-import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
+import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
 import { ageHint } from "@/lib/subscription/person-form-text";
+import { SUBSCRIPTION_STEP_LABELS } from "@/lib/subscription/subscription-display";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getRequiredRoles } from "@/server/subscription/persons/required-roles";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
@@ -18,8 +19,6 @@ export const metadata: Metadata = {
   title: "Ma souscription | Afri Insurance",
   robots: { index: false, follow: false },
 };
-
-const STEP_LABELS = ["Formule", "Récapitulatif", "Informations", "Signature", "Paiement"];
 
 /** Step highlighted in the progress bar for each status. */
 const CURRENT_STEP: Record<SubscriptionStatus, number> = {
@@ -86,42 +85,22 @@ export default async function SubscriptionPage({
         progress={
           <ProgressBar
             currentStep={CURRENT_STEP[subscription.status]}
-            totalSteps={STEP_LABELS.length}
-            stepLabels={STEP_LABELS}
+            totalSteps={SUBSCRIPTION_STEP_LABELS.length}
+            stepLabels={SUBSCRIPTION_STEP_LABELS}
             showContractStep
           />
         }
         aside={
-          <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-            <h2 className="bg-brand-primary px-5 py-4 text-lg font-bold text-white">
-              Récapitulatif
-            </h2>
-            <dl className="divide-y divide-gray-100 px-5 text-sm">
-              <div className="flex justify-between gap-4 py-3">
-                <dt className="text-gray-600">Produit</dt>
-                <dd className="font-semibold text-brand-primary">
-                  {product?.name ?? subscription.productId}
-                </dd>
-              </div>
-              {summary.map((line) => (
-                <div key={line.label} className="flex justify-between gap-4 py-3">
-                  <dt className="text-gray-600">{line.label}</dt>
-                  <dd className="text-right">{line.value}</dd>
-                </div>
-              ))}
-              <div className="flex justify-between gap-4 py-4">
-                <dt className="font-semibold">Prime annuelle TTC</dt>
-                <dd className="text-lg font-bold">
-                  {formatAutoAmount(subscription.premiumAmount, "FCFA")}
-                </dd>
-              </div>
-            </dl>
-          </div>
+          <SubscriptionSummaryAside
+            productName={product?.name ?? subscription.productId}
+            lines={summary}
+            premiumAmount={subscription.premiumAmount}
+          />
         }
       >
         <div className="space-y-4">
           <h1 className="text-2xl font-bold text-brand-secondary">Vos informations</h1>
-          {isEditable ? (
+                    {isEditable ? (
             <InsuredPersonsForm
               subscriptionId={subscription.id}
               blocks={roles.map((role) => ({

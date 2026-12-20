@@ -103,8 +103,9 @@ export function InsuredPersonsForm({
         }));
         const result = await saveSubscriptionPersonsAction(subscriptionId, persons);
 
-        if (result.ok) {
-          router.refresh();
+              if (result.ok) {
+          // Saved and checked by the server: go straight to the review step.
+          router.push(`/souscription/${encodeURIComponent(subscriptionId)}/signature`);
           return;
         }
         if (result.error === "INVALID_PERSONS") {
@@ -189,11 +190,7 @@ export function InsuredPersonsForm({
         disabled={isPending}
         className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
       >
-        {isPending
-          ? "Enregistrement…"
-          : alreadySaved
-            ? "Mettre à jour mes informations"
-            : "Valider mes informations"}
+        {isPending ? "Enregistrement…" : "Valider et continuer"}
       </Button>
     </form>
   );

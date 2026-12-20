@@ -96,3 +96,12 @@ export function getSmobilpayServiceId(): string {
 export function getSmobilpayApiVersion(): string {
   return envOrDefault("SMOBILEPAY_API_VERSION", "3.0.0");
 }
+
+/** Secret key used to hash the signature codes (at least 32 characters). */
+export function getSignatureCodeSecret(): string {
+  const secret = requireEnv("SIGNATURE_CODE_SECRET");
+  if (secret.length < 32) {
+    throw new Error("SIGNATURE_CODE_SECRET must be at least 32 characters");
+  }
+  return secret;
+}

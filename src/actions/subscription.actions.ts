@@ -1,15 +1,27 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/auth";
+import { getSignatureCodeSecret } from "@/lib/env/server";
+import { sendSms } from "@/server/sms/send-sms";
+import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getSubscribableProduct } from "@/server/subscription/products";
 import { prismaPersonsStore } from "@/server/subscription/prisma-persons-store";
 import { prismaSubscriptionStore } from "@/server/subscription/prisma-subscription-store";
+import { buildSubscriptionReview } from "@/server/subscription/review/build-review";
 import {
   saveSubscriptionPersons,
   type SavePersonsResult,
 } from "@/server/subscription/save-persons";
+import { prismaChallengeStore } from "@/server/subscription/signature/prisma-challenge-store";
+import {
+  requestSignatureCode,
+  type RequestSignatureCodeResult,
+} from "@/server/subscription/signature/request-signature-code";
+import { generateSignatureCode } from "@/server/subscription/signature/signature-code";
 import {
   startSubscription,
   type StartSubscriptionResult,
@@ -56,5 +68,41 @@ export async function saveSubscriptionPersonsAction(
       today: () => new Date(),
     },
     { subscriptionId, persons },
+  );
+}
+
+/**
+ * Server action called by "Recevoir mon code de signature".
+ * Public endpoint: both parameters are unknown and checked on the server;
+ * only the owner can ask, for a subscription ready to sign.
+ */
+export async function requestSignatureCodeAction(
+  subscriptionId: unknown,
+  consents: unknown,
+): Promise<RequestSignatureCodeResult> {
+  return requestSignatureCode(
+    {
+      getSignedInUserId,
+      loadOwnedReview: async (id, userId) => {
+        const subscription = await loadOwnedSubscription(id, userId);
+        return subscription
+          ? buildSubscriptionReview(
+              subscription,
+              getSubscribableProduct(subscription.productId),
+            )
+          : null;
+      },
+      store: prismaChallengeStore,
+      sendSms: (sms) =>
+        sendSms(sms, {
+          environment: process.env.NODE_ENV,
+          log: (message) => console.info(message),
+        }),
+      newChallengeId: randomUUID,
+      generateCode: generateSignatureCode,
+      now: () => new Date(),
+      secret: getSignatureCodeSecret(),
+    },
+    { subscriptionId, consents },
   );
 }

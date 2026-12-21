@@ -31,11 +31,25 @@ import {
   startSubscription,
   type StartSubscriptionResult,
 } from "@/server/subscription/start-subscription";
+import { collectWithSmobilpay } from "@/server/subscription/payment/smobilpay-collector";
+import { prismaPaymentStore } from "@/server/subscription/payment/prisma-payment-store";
+import {
+  startPayment,
+  type StartPaymentResult,
+} from "@/server/subscription/payment/start-payment";
 
 async function getSignedInUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
   return session?.user?.id ?? null;
 }
+
+/** The signed-in user (id and email), or null. */
+async function getSignedInUser(): Promise<{ id: string; email: string | null } | null> {
+  const session = await getServerSession(authOptions);
+  const id = session?.user?.id;
+  return id ? { id, email: session.user.email ?? null } : null;
+}
+
 /** Review of a subscription only if it belongs to this user, otherwise null. */
 async function loadOwnedReview(subscriptionId: string, userId: string) {
   const subscription = await loadOwnedSubscription(subscriptionId, userId);
@@ -130,5 +144,27 @@ export async function signSubscriptionAction(
       secret: getSignatureCodeSecret(),
     },
     { subscriptionId, code, consents, reviewHash },
+  );
+}
+
+/**
+ * Server action called by "Payer".
+ * Public endpoint: every parameter is unknown and checked on the server.
+ * The amount is read from the database: the browser cannot change it.
+ */
+export async function startPaymentAction(
+  subscriptionId: unknown,
+  channel: unknown,
+  paymentPhone: unknown,
+): Promise<StartPaymentResult> {
+  return startPayment(
+    {
+      getSignedInUser,
+      findSubscribableProduct: getSubscribableProduct,
+      store: prismaPaymentStore,
+      collect: collectWithSmobilpay,
+      newPaymentId: randomUUID,
+    },
+    { subscriptionId, channel, paymentPhone },
   );
 }

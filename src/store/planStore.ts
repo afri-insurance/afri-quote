@@ -36,7 +36,6 @@ export const usePlanStore = create<PlanStoreState>()(
         set({ loading: true, error: null });
         try {
           const result = await getTravelPlansAction();
-          console.log('result', result);
           const raw = Array.isArray(result) ? (result as IGetPlanResponseDto[]) : [result as IGetPlanResponseDto];
 
           set({ plans: factorizePlans(raw), fetchedAt: Date.now(), loading: false });

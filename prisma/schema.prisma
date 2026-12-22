@@ -92,3 +92,53 @@ model Policy {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+/// Answer of the insurer to a quote request, kept on the server.
+/// The price of an order is read here, never from the browser.
+model TravelQuote {
+  id        String   @id @db.VarChar(191)
+  response  Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+/// A travel insurance order, saved before the customer is charged.
+/// Never deleted; the quote, amount, channel and phone never change
+/// (database trigger). A partial unique index in the migration allows
+/// one order per quote, unless its payment failed.
+model TravelOrder {
+  /// Our reference, sent to Smobilpay as "trid".
+  id                  String    @id @db.VarChar(191)
+  /// Quote reference of the insurer.
+  quoteCode           String    @db.Text
+  planName            String    @db.VarChar(191)
+  destination         String    @db.VarChar(191)
+  /// Amount asked, in FCFA, taken from the saved quote.
+  amount              Int
+  /// "om" (Orange Money) or "momo" (MTN Mobile Money).
+  channel             String    @db.VarChar(10)
+  /// Phone that pays.
+  paymentPhone        String    @db.VarChar(20)
+  /// What is sent to the insurer once paid. Personal data: never logged.
+  subscriptionRequest Json
+  /// See order-status.ts.
+  status              String    @default("PAYMENT_PENDING") @db.VarChar(20)
+  /// Smobilpay reference of the collection.
+  ptn                 String?   @unique @db.VarChar(100)
+  /// Last raw status returned by Smobilpay.
+  providerStatus      String?   @db.VarChar(30)
+  /// Why a person must check the order.
+  reviewReason        String?   @db.VarChar(40)
+  /// Contract id given by the insurer.
+  externalPolicyId    String?   @unique @db.VarChar(191)
+  /// When the contract email was sent to the customer.
+  emailSentAt         DateTime?
+  /// When the team was warned about a problem.
+  alertedAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([status])
+}

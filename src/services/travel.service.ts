@@ -24,7 +24,6 @@ export async function postTravelQuotesRequest(
     );
     return res.data as IGetQuoteResponseDto;
   } catch (e) {
-    console.log("@@@ERROR postTravelQuotesRequest", e)
     throw toError(e);
   }
 }

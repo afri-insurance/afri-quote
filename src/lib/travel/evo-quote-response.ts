@@ -220,3 +220,29 @@ export function extractSelectedTravelQuoteProduct(
     products: [product],
   };
 }
+
+/** What the server needs to sell one offer of a saved quote. */
+export interface TravelQuoteOffer {
+  quoteCode: string;
+  planName: string;
+  /** Same price as the one displayed to the customer. */
+  price: number;
+}
+
+/** Reads one offer of a saved quote, or null if it cannot be sold. */
+export function readTravelQuoteOffer(
+  data: unknown,
+  productIndex: number,
+): TravelQuoteOffer | null {
+  try {
+    const product = pickProductsRoot(data)[productIndex];
+    const quoteCode = asOptionalTrimmedString(product?.quote_code);
+    const planName = asOptionalTrimmedString(product?.name);
+    if (!product || !quoteCode || !planName) return null;
+    // The page rounds prices to 2 decimals: do the same to get the same amount.
+    const price = Math.round(pickDisplayPriceAmount(product.prices) * 100) / 100;
+    return { quoteCode, planName, price };
+  } catch {
+    return null;
+  }
+}

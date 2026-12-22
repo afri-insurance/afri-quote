@@ -1,25 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { processInsuranceCheckout } from "@/actions/checkout.actions";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { SubscribePaymentStep } from "@/components/Policy/SubscribePaymentStep";
 import { SubscribePersonFields } from "@/components/Policy/SubscribePersonFields";
 import { SubscribeRecapStep } from "@/components/Policy/SubscribeRecapStep";
-import {
-  useInitiateCashoutCollection,
-  usePaymentStatus,
-  useVerifyTravelPayment,
-} from "@/hooks/use-smobilpay";
-import {
-  useSelectTravelQuoteProduct,
-  useSubscribeTravelPolicy,
-} from "@/hooks/use-travel-quote-session";
-import { getPaymentInitiatedMessage, getS3pErrorMessage } from "@/lib/errorCode";
+import { useStartTravelPayment, useTravelPaymentProgress } from "@/hooks/use-travel-payment";
+import { getPaymentInitiatedMessage } from "@/lib/errorCode";
 import {
   isValidCameroonPhone,
   normalizeCameroonPhone,
@@ -27,7 +18,6 @@ import {
 } from "@/lib/smobilpay/phone";
 import { roundPaymentAmountUp } from "@/lib/smobilpay/payment-amount";
 import { TRAVEL_QUOTE_FLOW_STEP } from "@/lib/constants/quote-flow";
-import { POLICY_TYPE_TRAVEL } from "@/lib/constants/constant";
 import {
   languageCodeFromQuoteContext,
   subscriptionCountryFromQuoteContext,
@@ -43,7 +33,6 @@ import {
 import type { ParsedSelectedPlan } from "@/lib/travel/quote-wizard-url";
 import {
   ageFromBirthDate,
-  generatePaymentTrid,
   hasOldestAgeInRange,
   stripDiacritics,
 } from "@/lib/utils";
@@ -59,7 +48,6 @@ import type {
   TravelerInfoData,
   TripDetailsData,
 } from "@/types/travel";
-import type { S3pCashoutCollectResult } from "@/types/smobilpay";
 
 function getSubscriberPhonesError(data: SubscriberFormData): string | null {
   const holder = validateCameroonPhoneInput(data.phone_number);
@@ -106,98 +94,27 @@ export function TravelQuoteSubscribePhase({
   onGoToPayment,
 }: TravelQuoteSubscribePhaseProps) {
   const router = useRouter();
-  const subscribe = useSubscribeTravelPolicy();
-  const selectQuoteProduct = useSelectTravelQuoteProduct();
-  const {
-    mutate: reselectionMutate,
-    mutateAsync: reselectionMutateAsync,
-    isPending: isReselecting,
-    isSuccess: reselectDone,
-  } = selectQuoteProduct;
-  const initiateCashout = useInitiateCashoutCollection();
-  const verifyPayment = useVerifyTravelPayment();
+  const startPayment = useStartTravelPayment();
 
-  const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [recapData, setRecapData] = useState<SubscriberFormData | null>(null);
   const [walletPhone, setWalletPhone] = useState("");
   const [payChannel, setPayChannel] = useState<"" | "om" | "momo">("");
-  const [collectResult, setCollectResult] = useState<S3pCashoutCollectResult | null>(
-    null,
-  );
-  const [paymentInitFeedback, setPaymentInitFeedback] = useState<{
-    tone: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [detailsSubStep, setDetailsSubStep] = useState<Step>(1);
-  const [initiateCooldownSec, setInitiateCooldownSec] = useState(0);
-  const [pollingEnabled, setPollingEnabled] = useState(false);
-  const [verifyButtonVisible, setVerifyButtonVisible] = useState(false);
-  const [paymentTrid, setPaymentTrid] = useState(generatePaymentTrid);
-  const [hasInitiatedPayment, setHasInitiatedPayment] = useState(false);
-  const lastKnownStatusRef = useRef<string | null>(null);
-  const pollingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const verifyVisibleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const INITIATE_PAYMENT_COOLDOWN_SEC = 60;
+  const { plan, quoteCode, quoteContext } = selection;
+  const { progress, isFirstCheck, refetch: checkPayment } = useTravelPaymentProgress(
+    plan.product_index,
+    flowStep === TRAVEL_QUOTE_FLOW_STEP.PAYMENT,
+  );
+  const finishedPolicyId = progress?.state === "DONE" ? progress.policyId : null;
 
-  const { plan, quoteCode, quoteContext, quoteId: urlQuoteId } = selection;
-  const quoteIdRef =
-    urlQuoteId != null && Number.isInteger(urlQuoteId) && urlQuoteId > 0
-      ? String(urlQuoteId)
-      : null;
-
-  const { status: polledStatus } = usePaymentStatus({
-    ptn: collectResult?.ptn ?? null,
-    trid: collectResult?.trid ?? quoteIdRef,
-    enabled: pollingEnabled,
-    intervalMs: 5000,
-  });
-
+  // The contract exists: show it. The email leaves from the server.
   useEffect(() => {
-    if (initiateCooldownSec <= 0) return;
-    const timer = window.setTimeout(() => {
-      setInitiateCooldownSec((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [initiateCooldownSec]);
-
-  useEffect(() => {
-    if (!pollingEnabled || polledStatus == null) return;
-    if (polledStatus === lastKnownStatusRef.current) return;
-    lastKnownStatusRef.current = polledStatus;
-
-    if (polledStatus === "SUCCESS" || polledStatus === "DEBITED") {
-      setPollingEnabled(false);
-      clearTimeout(pollingTimeoutRef.current ?? undefined);
-      clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-      setVerifyButtonVisible(false);
-      if (recapData) completeSubscriptionAfterPayment(recapData);
-      return;
-    }
-    if (
-      polledStatus === "ERRORED" ||
-      polledStatus === "REVERSED" ||
-      polledStatus === "ERROREDREFUNDED"
-    ) {
-      setPollingEnabled(false);
-      clearTimeout(pollingTimeoutRef.current ?? undefined);
-      clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-      setVerifyButtonVisible(false);
-      setPaymentInitFeedback({
-        tone: "error",
-        message: getS3pErrorMessage(null, `Paiement échoué - statut : ${polledStatus}.`),
-      });
-    }
-  // completeSubscriptionAfterPayment is defined later but is a stable function reference.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [polledStatus, pollingEnabled]);
-
-  useEffect(() => {
-    return () => {
-      clearTimeout(pollingTimeoutRef.current ?? undefined);
-      clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-    };
-  }, []);
+    if (!finishedPolicyId) return;
+    toast.success("Souscription effectuée avec succès.");
+    router.push(`/quote/${finishedPolicyId}`);
+  }, [finishedPolicyId, router]);
 
   const expectedOldestAge = travelerInfo.oldest_traveler_age;
   const additionalTravelerCount =
@@ -222,11 +139,7 @@ export function TravelQuoteSubscribePhase({
 
   const destination = tripDetails.destination_area;
 
-  const isSubmitting =
-    subscribe.isPending ||
-    isCheckingOut ||
-    initiateCashout.isPending ||
-    verifyPayment.isPending;
+  const isSubmitting = startPayment.isPending;
 
   const emptyMember = useCallback(
     (): PersonFormData => ({
@@ -291,20 +204,6 @@ export function TravelQuoteSubscribePhase({
     toast.error(phoneError);
     onBack();
   }, [flowStep, recapData, onBack]);
-
-  useEffect(() => {
-    const idx = selection.plan.product_index;
-    if (!Number.isInteger(idx) || idx < 0) return;
-    if (quoteCode.trim()) return;
-    if (isReselecting || reselectDone) return;
-    reselectionMutate(idx, { onError: () => {} });
-  }, [
-    selection.plan.product_index,
-    quoteCode,
-    reselectionMutate,
-    isReselecting,
-    reselectDone,
-  ]);
 
   const [holderBirthDate, groupMembers] = watch(["birth_date", "groupMembers"]) as [
     string,
@@ -395,11 +294,11 @@ export function TravelQuoteSubscribePhase({
     onGoToPayment();
   };
 
-  const completeSubscriptionAfterPayment = (data: SubscriberFormData) => {
-    if (!hasValidOldestAge(data)) return;
+  /** What the insurer needs. Our server sends it once the payment is checked. */
+  const buildSubscriptionRequest = (data: SubscriberFormData): SubscribePolicyInputDto => {
     const sanitizeCountry = (value: string) => stripDiacritics(value);
 
-    const payload: SubscribePolicyInputDto = {
+    return {
       subscription_country: sanitizeCountry(
         subscriptionCountryFromQuoteContext(quoteContext),
       ),
@@ -453,200 +352,47 @@ export function TravelQuoteSubscribePhase({
       payment: { type: "MANAGED_BY_PARTNER" },
       addons: [],
     };
-
-    const runSubscription = async () => {
-      const productIndex = selection.plan.product_index;
-      if (!quoteCode.trim() && Number.isInteger(productIndex) && productIndex >= 0) {
-        const reselectRes = await reselectionMutateAsync(productIndex);
-        if (!reselectRes.ok) {
-          toast.error(
-            reselectRes.error?.message ??
-              "Impossible de restaurer le devis sélectionné. Revenez à l'étape devis.",
-          );
-          return;
-        }
-      }
-      subscribe.mutate(payload, {
-        onSuccess: async (res) => {
-          if (!res.ok || !res.data) {
-            toast.error(res.error?.message ?? "Souscription impossible.");
-            return;
-          }
-          const policyId = res.data.policyId;
-          setIsCheckingOut(true);
-          try {
-            const checkoutResult = await processInsuranceCheckout({
-              email: data.email,
-              firstName: data.first_name,
-              lastName: data.last_name,
-              phone: data.phone_number,
-              planCategory: plan.name,
-              destination,
-              externalPolicyId: policyId,
-              policyType: POLICY_TYPE_TRAVEL,
-            });
-            if (!checkoutResult.ok) {
-              const detail =
-                checkoutResult.error?.message ??
-                "Une etape technique post-souscription a echoue.";
-              toast.warning(`Souscription creee, mais traitement incomplet: ${detail}`);
-            }
-          } catch (err) {
-            console.error("[subscribe] processInsuranceCheckout failed", err);
-            toast.warning(
-              "Souscription creee, mais une erreur serveur est survenue apres creation.",
-            );
-          } finally {
-            setIsCheckingOut(false);
-          }
-          toast.success("Souscription effectuee avec succes.");
-          router.push(`/quote/${policyId}`);
-        },
-      });
-    };
-
-    void runSubscription();
   };
 
   const canInitierPaiement =
     isValidCameroonPhone(normalizeCameroonPhone(walletPhone)) &&
     (payChannel === "om" || payChannel === "momo");
 
+  /** The customer can pay when there is no order, or after a failed payment. */
+  const canStartPayment =
+    canInitierPaiement &&
+    !startPayment.isPending &&
+    !isFirstCheck &&
+    (progress == null || progress.state === "FAILED");
+
   const handleInitierPaiement = () => {
-    if (!recapData || !canInitierPaiement) return;
-    if (payChannel !== "om" && payChannel !== "momo") return;
-    if (initiateCooldownSec > 0 || initiateCashout.isPending) return;
+    if (!recapData || !canStartPayment) return;
+    // Checked before the payment: a customer must never pay and be refused later.
+    if (!hasValidOldestAge(recapData)) return;
 
-    // Reset any previous polling state before starting a new initiation
-    setPollingEnabled(false);
-    setVerifyButtonVisible(false);
-    clearTimeout(pollingTimeoutRef.current ?? undefined);
-    clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-    lastKnownStatusRef.current = null;
-
-    setCollectResult(null);
-    setPaymentInitFeedback(null);
-
-    const tridToSend = hasInitiatedPayment
-      ? generatePaymentTrid()
-      : paymentTrid;
-    if (hasInitiatedPayment) {
-      setPaymentTrid(tridToSend);
-    }
-    setHasInitiatedPayment(true);
-
-    initiateCashout.mutate(
+    setStartError(null);
+    startPayment.mutate(
       {
-        amount: roundPaymentAmountUp(plan.price),
+        productIndex: plan.product_index,
+        displayedAmount: roundPaymentAmountUp(plan.price),
         channel: payChannel,
         paymentPhone: normalizeCameroonPhone(walletPhone),
-        subscriberPhone: normalizeCameroonPhone(recapData.phone_number),
-        customerEmailaddress: recapData.email,
-        customerName: `${recapData.first_name} ${recapData.last_name}`.trim(),
-        customerAddress: `${recapData.address}, ${recapData.city}`,
-        trid: tridToSend,
+        destination,
+        subscriptionRequest: buildSubscriptionRequest(recapData),
       },
-      {
-        onSuccess: (res) => {
-          if (!res.ok || !res.data) {
-            setPaymentInitFeedback({
-              tone: "error",
-              message: res.error?.message ?? "Impossible d'initier le paiement.",
-            });
-            return;
-          }
-          setCollectResult(res.data);
-          setPaymentInitFeedback({
-            tone: "success",
-            message: getPaymentInitiatedMessage(payChannel),
-          });
-          setInitiateCooldownSec(INITIATE_PAYMENT_COOLDOWN_SEC);
-
-          // Start automatic polling
-          lastKnownStatusRef.current = null;
-          setPollingEnabled(true);
-
-          // Stop polling and unlock form after 3 minutes if no terminal state reached
-          pollingTimeoutRef.current = setTimeout(() => {
-            setPollingEnabled(false);
-            setVerifyButtonVisible(false);
-            setPaymentInitFeedback({
-              tone: "error",
-              message:
-                "Aucune réponse reçue après 3 minutes. Vérifiez votre téléphone et réessayez.",
-            });
-          }, 3 * 60 * 1000);
-
-          // Show the "Vérifier" button only after 15 seconds
-          verifyVisibleTimerRef.current = setTimeout(() => {
-            setVerifyButtonVisible(true);
-          }, 15000);
-        },
-      },
-    );
-  };
-
-  const handleVerifierStatutPaiement = () => {
-    const trid = collectResult?.trid ?? paymentTrid;
-    if (!trid || !recapData) {
-      toast.error("Référence de transaction manquante.");
-      return;
-    }
-    verifyPayment.mutate(
-      { trid },
       {
         onSuccess: (res) => {
           if (!res.ok) {
-            toast.error(
-              getS3pErrorMessage(
-                res.error?.code,
-                res.error?.message ?? "Vérification impossible.",
-              ),
-            );
-            return;
+            setStartError(res.error?.message ?? "Impossible d'initier le paiement.");
           }
-          if (!res.data) {
-            toast.message("Aucune transaction trouvée pour le moment.");
-            return;
-          }
-          const { status, errorCode } = res.data;
-
-          // Only react on status transitions
-          if (status === lastKnownStatusRef.current) {
-            toast.message("Statut inchangé - paiement en attente de traitement.");
-            return;
-          }
-          lastKnownStatusRef.current = status;
-
-          if (errorCode != null && errorCode !== 0) {
-            toast.error(getS3pErrorMessage(errorCode));
-            return;
-          }
-          if (status === "SUCCESS" || status === "DEBITED") {
-            setPollingEnabled(false);
-            clearTimeout(pollingTimeoutRef.current ?? undefined);
-            clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-            setVerifyButtonVisible(false);
-            completeSubscriptionAfterPayment(recapData);
-            return;
-          }
-          if (
-            status === "ERRORED" ||
-            status === "REVERSED" ||
-            status === "ERROREDREFUNDED"
-          ) {
-            setPollingEnabled(false);
-            clearTimeout(pollingTimeoutRef.current ?? undefined);
-            clearTimeout(verifyVisibleTimerRef.current ?? undefined);
-            setVerifyButtonVisible(false);
-            setPaymentInitFeedback({
-              tone: "error",
-              message: getS3pErrorMessage(errorCode, `Paiement : statut « ${status} ».`),
-            });
-            return;
-          }
-          // PENDING / INPROCESS - no UI change needed
         },
+        onError: () => {
+          setStartError(
+            "La connexion a été interrompue. Vérifiez votre téléphone avant de réessayer.",
+          );
+        },
+        // Even after an error, an order may exist: ask the server.
+        onSettled: () => void checkPayment(),
       },
     );
   };
@@ -742,30 +488,19 @@ export function TravelQuoteSubscribePhase({
   if (flowStep === TRAVEL_QUOTE_FLOW_STEP.PAYMENT && recapData) {
     return (
       <SubscribePaymentStep
-        paymentTrid={paymentTrid}
+        progress={progress}
+        startError={startError}
+        startedMessage={getPaymentInitiatedMessage(payChannel)}
         walletPhone={walletPhone}
         payChannel={payChannel}
-        canInitierPaiement={canInitierPaiement}
-        isSubmitting={isSubmitting}
-        initiatePending={initiateCashout.isPending}
-        verifyPending={verifyPayment.isPending}
-        subscribePending={subscribe.isPending}
-        collectResult={collectResult}
-        paymentInitFeedback={paymentInitFeedback}
-        initiateCooldownSec={initiateCooldownSec}
-        pollingActive={pollingEnabled}
-        showVerifyButton={verifyButtonVisible}
+        canStartPayment={canStartPayment}
+        startPending={startPayment.isPending}
         onWalletPhoneChange={(value) =>
           setWalletPhone(normalizeCameroonPhone(value))
         }
         onPayChannelChange={setPayChannel}
         onBack={onBack}
-        onInitiatePayment={() => {
-          void handleInitierPaiement();
-        }}
-        onVerifyPayment={() => {
-          void handleVerifierStatutPaiement();
-        }}
+        onStartPayment={handleInitierPaiement}
       />
     );
   }

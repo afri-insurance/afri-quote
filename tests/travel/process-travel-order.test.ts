@@ -91,6 +91,8 @@ describe("advanceTravelOrder", () => {
   it("never asks for a contract without a payment", async () => {
     findTransactions.mockResolvedValue([{ ptn: "PTN-1", status: "PENDING" }]);
     expect((await advance())?.status).toBe("PAYMENT_PENDING");
+    findTransactions.mockResolvedValue([{ ptn: "PTN-1", status: "PENDING", errorCode: 703108 }]);
+    expect(await advance()).toMatchObject({ status: "PAYMENT_PENDING", errorCode: 703108 });
     findTransactions.mockRejectedValue(new Error("no answer"));
     expect((await advance())?.status).toBe("PAYMENT_PENDING");
     findTransactions.mockResolvedValue([{ ptn: "PTN-1", status: "ERRORED", errorCode: 703202 }]);

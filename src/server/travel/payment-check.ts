@@ -25,7 +25,8 @@ export interface PayableOrder {
 export type PaymentCheck =
   | { outcome: "PAID"; ptn: string | null; providerStatus: string }
   | { outcome: "FAILED"; ptn: string | null; providerStatus: string; errorCode: number | null }
-  | { outcome: "PENDING" }
+  /** The error code, if any, is shown to the customer but decides nothing. */
+  | { outcome: "PENDING"; errorCode: number | null }
   | { outcome: "REVIEW"; reason: "AMOUNT_MISMATCH" | "REFERENCE_MISMATCH" | "TOO_LONG" };
 
 /** A transaction this much older than the order belongs to an old payment. */
@@ -55,12 +56,11 @@ export function checkTravelPayment(
     const ptn = typeof transaction.ptn === "string" ? transaction.ptn : null;
     const providerStatus = String(transaction.status);
     if (kind === "FAILED") {
-      const code = Number(transaction.errorCode);
       return {
         outcome: "FAILED",
         ptn,
         providerStatus,
-        errorCode: Number.isInteger(code) && code > 0 ? code : null,
+        errorCode: readErrorCode(transaction.errorCode),
       };
     }
     // With a ptn, Smobilpay already holds the amount that we asked for.
@@ -74,7 +74,13 @@ export function checkTravelPayment(
   const waitedMs = now.getTime() - order.createdAt.getTime();
   return waitedMs >= PAYMENT_REVIEW_AFTER_MS
     ? { outcome: "REVIEW", reason: "TOO_LONG" }
-    : { outcome: "PENDING" };
+    : { outcome: "PENDING", errorCode: readErrorCode(transaction?.errorCode) };
+}
+
+/** Smobilpay sends 0, or nothing, when there is no error. */
+function readErrorCode(value: unknown): number | null {
+  const code = Number(value);
+  return Number.isInteger(code) && code > 0 ? code : null;
 }
 
 /** The travel site has always accepted DEBITED as paid, like SUCCESS. */

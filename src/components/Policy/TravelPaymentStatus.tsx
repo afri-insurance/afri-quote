@@ -32,7 +32,18 @@ export function TravelPaymentStatus({
       role="status"
       className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm text-text-main"
     >
-      {progress.state === "WAITING_PAYMENT" && (
+      {progress.state === "WAITING_PAYMENT" && progress.problem && (
+        <>
+          <p role="alert" className="font-semibold text-red-600">
+            {progress.problem}
+          </p>
+          <p>
+            Nous attendons la confirmation de l&apos;opérateur. Dès que l&apos;échec est
+            confirmé, vous pourrez relancer le paiement.
+          </p>
+        </>
+      )}
+      {progress.state === "WAITING_PAYMENT" && !progress.problem && (
         <>
           <p>{startedMessage}</p>
           <p>

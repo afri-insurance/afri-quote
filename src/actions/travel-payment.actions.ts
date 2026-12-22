@@ -105,7 +105,14 @@ export async function getTravelPaymentProgressAction(
       case "REVIEW":
         return actionOk({ orderId, state: "REVIEW" });
       case "PAYMENT_PENDING":
-        return actionOk({ orderId, state: "WAITING_PAYMENT" });
+        return actionOk({
+          orderId,
+          state: "WAITING_PAYMENT",
+          problem:
+            progress.errorCode == null
+              ? null
+              : getS3pErrorMessage(progress.errorCode, "Le paiement n'est pas encore accepté."),
+        });
       default:
         return actionOk({ orderId, state: "CREATING_CONTRACT" });
     }

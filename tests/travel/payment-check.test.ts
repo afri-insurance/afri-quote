@@ -27,7 +27,10 @@ describe("checkTravelPayment", () => {
 
   it("ignores the transaction of another customer", () => {
     const other = { ...PAID, ptn: "PTN-2" };
-    expect(checkTravelPayment(WITH_PTN, [other], SOON)).toEqual({ outcome: "PENDING" });
+    expect(checkTravelPayment(WITH_PTN, [other], SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: null,
+    });
   });
 
   it("reports a failed payment with its error code", () => {
@@ -40,8 +43,26 @@ describe("checkTravelPayment", () => {
 
   it("keeps waiting for an unknown status or no answer", () => {
     const unknown = { ...PAID, status: "SOMETHING_NEW" };
-    expect(checkTravelPayment(WITH_PTN, [unknown], SOON)).toEqual({ outcome: "PENDING" });
-    expect(checkTravelPayment(WITH_PTN, null, SOON)).toEqual({ outcome: "PENDING" });
+    expect(checkTravelPayment(WITH_PTN, [unknown], SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: null,
+    });
+    expect(checkTravelPayment(WITH_PTN, null, SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: null,
+    });
+  });
+
+  it("reports why a payment is not accepted yet, without deciding it failed", () => {
+    const refused = { ...PAID, status: "PENDING", errorCode: 703108 };
+    expect(checkTravelPayment(WITH_PTN, [refused], SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: 703108,
+    });
+    expect(checkTravelPayment(WITH_PTN, [{ ...refused, errorCode: 0 }], SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: null,
+    });
   });
 
   it("asks a person after 30 minutes without a final answer", () => {
@@ -65,7 +86,10 @@ describe("checkTravelPayment", () => {
 
     it("ignores an old payment that had the same 6-digit number", () => {
       const old = { ...PAID, timestamp: "2026-10-01T10:00:00Z" };
-      expect(checkTravelPayment(WITHOUT_PTN, [old], SOON)).toEqual({ outcome: "PENDING" });
+      expect(checkTravelPayment(WITHOUT_PTN, [old], SOON)).toEqual({
+      outcome: "PENDING",
+      errorCode: null,
+    });
     });
 
     it("asks a person when the amount is too low or unreadable", () => {

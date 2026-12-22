@@ -78,7 +78,7 @@ export interface ProcessTravelOrderDependencies {
 export interface TravelOrderProgress {
   status: TravelOrderStatus;
   externalPolicyId: string | null;
-  /** Smobilpay error code of a failed payment. */
+  /** Smobilpay error code of a failed, or not yet accepted, payment. */
   errorCode: number | null;
 }
 
@@ -170,7 +170,7 @@ async function checkPayment(
     await sendToReview(store, order.id, "PAYMENT_PENDING", check.reason);
     return null;
   }
-  if (check.outcome === "PENDING") return null;
+  if (check.outcome === "PENDING") return check.errorCode;
 
   await store.moveOrder(
     order.id,

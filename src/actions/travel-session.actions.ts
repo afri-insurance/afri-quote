@@ -15,7 +15,6 @@ import {
 import { formatQuoteErrorDisplay } from "@/lib/travel/format-quote-error";
 import { actionFail, actionOk } from "@/lib/http/action-result";
 import { readAxiosErrorMessage, readAxiosFeCode } from "@/lib/http/axios-error-body";
-import { toError } from "@/lib/http/errors";
 import {
   createQuoteSessionId,
   peekTravelQuoteSession,
@@ -23,7 +22,6 @@ import {
 import { getTravelSessionCookieBase } from "@/lib/server/travel-session-cookie-base";
 import {
   cancelPolicyInputSchema,
-  subscribePolicyInputSchema,
   updatePolicyInputSchema,
 } from "@/schemas/travel";
 import { travelService } from "@/services/travel.service";
@@ -32,19 +30,25 @@ import {
   extractTravelQuoteContext,
   extractTravelQuoteProductSummaries,
 } from "@/lib/travel/evo-quote-response";
-import { extractTravelPolicyId } from "@/lib/travel/policy-response";
+import { justBoughtTravelPolicy, ownsTravelPolicy } from "@/server/travel/policy-access";
 import type { ActionResult } from "@/types/action-result";
 import type {
   IGetQuotePayload,
   IGetQuoteResponseDto,
   IPolicyData,
-  ISubscribePolicyRequestBody,
   SelectTravelQuoteProductActionData,
-  SubscribePolicyInputDto,
   TravelQuoteActionData,
 } from "@/types/travel";
 
 const cookieBase = getTravelSessionCookieBase();
+
+/** Same answer for an unknown contract and for someone else's contract. */
+function policyNotFound<T>(): ActionResult<T> {
+  return actionFail(
+    "POLICY_NOT_FOUND",
+    "Police introuvable. Connectez-vous à votre espace client.",
+  );
+}
 
 export async function requestTravelQuoteAction(
   payload: IGetQuotePayload,
@@ -52,7 +56,16 @@ export async function requestTravelQuoteAction(
   try {
     const result: IGetQuoteResponseDto = await travelService.getQuote(payload);
 
-    const sessionId = createQuoteSessionId(result);
+    let sessionId: string;
+    try {
+      sessionId = await createQuoteSessionId(result);
+    } catch {
+      console.error("[travel] The quote could not be saved in the database.");
+      return actionFail(
+        "SERVICE_UNAVAILABLE",
+        "Le service est momentanément indisponible. Aucun paiement n'a été effectué. Réessayez plus tard.",
+      );
+    }
     const cookieStore = await cookies();
     cookieStore.set(EVO_QUOTE_SESSION_COOKIE, sessionId, cookieBase);
     cookieStore.delete(EVO_QUOTE_CODE_COOKIE);
@@ -102,7 +115,16 @@ export async function selectTravelQuoteProductAction(
     );
   }
 
-  const raw = peekTravelQuoteSession(sessionId);
+  let raw: IGetQuoteResponseDto | null;
+  try {
+    raw = await peekTravelQuoteSession(sessionId);
+  } catch {
+    console.error("[travel] The quote could not be read from the database.");
+    return actionFail(
+      "SERVICE_UNAVAILABLE",
+      "Le service est momentanément indisponible. Aucun paiement n'a été effectué. Réessayez plus tard.",
+    );
+  }
   if (raw == null) {
     return actionFail(
       "SESSION_EXPIRED",
@@ -130,52 +152,6 @@ export async function selectTravelQuoteProductAction(
   return actionOk(selected);
 }
 
-export async function subscribeTravelPolicyAction(
-  payload: SubscribePolicyInputDto,
-): Promise<ActionResult<{ policyId: string }>> {
-  const parsed = subscribePolicyInputSchema.safeParse(payload);
-  if (!parsed.success) {
-    return actionFail(
-      "VALIDATION_ERROR",
-      parsed.error.issues[0]?.message ?? "Données de souscription invalides.",
-    );
-  }
-
-  const cookieStore = await cookies();
-  const quoteCodeFromPayload = parsed.data.quote_code?.trim();
-  const quoteCode =
-    quoteCodeFromPayload || cookieStore.get(EVO_QUOTE_CODE_COOKIE)?.value;
-  if (!quoteCode) {
-    return actionFail(
-      "QUOTE_CODE_COOKIE_MISSING",
-      "Code de devis manquant. Sélectionnez un produit issu du tarif en ligne.",
-    );
-  }
-  if (quoteCodeFromPayload) {
-    cookieStore.set(EVO_QUOTE_CODE_COOKIE, quoteCodeFromPayload, cookieBase);
-  }
-
-  const apiBody: ISubscribePolicyRequestBody = {
-    ...parsed.data,
-    quote_code: quoteCode,
-  };
-
-  let res: Awaited<ReturnType<typeof travelService.subscribePolicy>>;
-  try {
-    res = await travelService.subscribePolicy(apiBody);
-  } catch (e) {
-    return actionFail(readAxiosFeCode(e), readAxiosErrorMessage(e));
-  }
-
-  try {
-    const policyId = extractTravelPolicyId(res);
-    cookieStore.set(EVO_POLICY_ID_COOKIE, policyId, cookieBase);
-    return actionOk({ policyId });
-  } catch (inner) {
-    return actionFail("POLICY_ID_EXTRACTION_FAILED", toError(inner).message);
-  }
-}
-
 export async function getTravelPolicyAction(
   policyId: string,
 ): Promise<ActionResult<IPolicyData>> {
@@ -183,34 +159,11 @@ export async function getTravelPolicyAction(
     return actionFail("INVALID_POLICY_ID", "Identifiant de police invalide.");
   }
   try {
+    const allowed =
+      (await ownsTravelPolicy(policyId)) || (await justBoughtTravelPolicy(policyId));
+    if (!allowed) return policyNotFound();
     const data = await travelService.getPolicy(policyId);
     return actionOk(data as IPolicyData);
-  } catch (e) {
-    return actionFail(readAxiosFeCode(e), readAxiosErrorMessage(e));
-  }
-}
-
-export async function getTravelPolicyCertificateAction(
-  policyId: string,
-): Promise<
-  ActionResult<{
-    fileName: string;
-    contentType: string;
-    base64: string;
-  }>
-> {
-  if (!policyId) {
-    return actionFail("INVALID_POLICY_ID", "Identifiant de police invalide.");
-  }
-
-  try {
-    const certificate = await travelService.getPolicyCertificate(policyId);
-    const base64 = Buffer.from(certificate).toString("base64");
-    return actionOk({
-      fileName: `police-${policyId}.pdf`,
-      contentType: "application/pdf",
-      base64,
-    });
   } catch (e) {
     return actionFail(readAxiosFeCode(e), readAxiosErrorMessage(e));
   }
@@ -235,6 +188,7 @@ export async function cancelTravelPolicyAction(input: {
   }
 
   try {
+    if (!(await ownsTravelPolicy(input.policyId))) return policyNotFound();
     await travelService.cancelPolicy(input.policyId, parsed.data);
     return actionOk({});
   } catch (e) {
@@ -259,6 +213,7 @@ export async function updateTravelPolicyAction(input: {
   }
 
   try {
+    if (!(await ownsTravelPolicy(input.policyId))) return policyNotFound();
     await travelService.updatePolicy(input.policyId, parsed.data);
     return actionOk({});
   } catch (e) {
@@ -268,14 +223,4 @@ export async function updateTravelPolicyAction(input: {
 
 export async function getTravelPlansAction(): Promise<unknown> {
   return travelService.getPlans();
-}
-
-export async function getTravelPoliciesByDateAction(input: {
-  start_date: string;
-  end_date: string;
-}): Promise<unknown> {
-  return travelService.getPoliciesByDate({
-    start_date: input.start_date,
-    end_date: input.end_date,
-  });
 }

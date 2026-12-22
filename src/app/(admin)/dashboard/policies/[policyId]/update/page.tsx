@@ -62,7 +62,6 @@ export default function UpdatePolicyPage() {
   const updatePolicy = useUpdateTravelPolicy();
 
   const policy = result?.ok ? result.data : null;
-  console.log("policy", policy);
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const holderEmail = policy?.policy_holder?.[0]?.policy_holder_email?.trim().toLowerCase();
   const uiBeneficiaries = useMemo(() => {

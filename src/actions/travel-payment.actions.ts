@@ -9,6 +9,7 @@ import { actionFail, actionOk } from "@/lib/http/action-result";
 import { peekTravelQuoteSession } from "@/lib/server/travel-quote-cache";
 import { readTravelQuoteOffer } from "@/lib/travel/evo-quote-response";
 import { generatePaymentTrid } from "@/lib/utils";
+import { describeError } from "@/server/travel/describe-error";
 import { findLatestTravelOrderId } from "@/server/travel/prisma-travel-order-process-store";
 import { prismaTravelOrderStore } from "@/server/travel/prisma-travel-order-store";
 import { advanceTravelOrder, notifyTravelOrder } from "@/server/travel/process-travel-order";
@@ -63,9 +64,9 @@ export async function startTravelPaymentAction(
     return result.ok
       ? actionOk({ orderId: result.orderId })
       : actionFail(result.error, ERROR_MESSAGES[result.error]);
-  } catch {
+  } catch (error) {
     // Everything that can fail here happens before the payment request.
-    console.error("[travel] The payment could not be started.");
+    console.error(`[travel] The payment could not be started. ${describeError(error)}`);
     return actionFail(
       "SERVICE_UNAVAILABLE",
       "Le service est momentanément indisponible. Aucun paiement n'a été effectué. Réessayez plus tard.",
@@ -116,8 +117,8 @@ export async function getTravelPaymentProgressAction(
       default:
         return actionOk({ orderId, state: "CREATING_CONTRACT" });
     }
-  } catch {
-    console.error("[travel] The payment progress could not be read.");
+  } catch (error) {
+    console.error(`[travel] The payment progress could not be read. ${describeError(error)}`);
     return actionFail("SERVICE_UNAVAILABLE", "Vérification impossible pour le moment.");
   }
 }

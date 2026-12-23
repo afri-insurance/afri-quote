@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 
+import { describeError } from "@/server/travel/describe-error";
 import { findUnfinishedTravelOrderIds } from "@/server/travel/prisma-travel-order-process-store";
 import { advanceTravelOrder, notifyTravelOrder } from "@/server/travel/process-travel-order";
 import { recoverTravelOrders } from "@/server/travel/recover-travel-orders";
@@ -40,8 +41,8 @@ export async function GET(request: Request) {
       logError: (message) => console.error(message),
     });
     return NextResponse.json(result);
-  } catch {
-    console.error("[travel] The recovery could not read the orders.");
+  } catch (error) {
+    console.error(`[travel] The recovery could not read the orders. ${describeError(error)}`);
     return NextResponse.json({ message: "Unavailable" }, { status: 503 });
   }
 }

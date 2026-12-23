@@ -106,8 +106,9 @@ model TravelQuote {
 
 /// A travel insurance order, saved before the customer is charged.
 /// Never deleted; the quote, amount, channel and phone never change
-/// (database trigger). A partial unique index in the migration allows
-/// one order per quote, unless its payment failed.
+/// (database trigger). A partial unique index in the migrations allows
+/// one order per quote, unless its payment failed. It uses a fingerprint of
+/// the quote code, which can be too long for an index.
 model TravelOrder {
   /// Our reference, sent to Smobilpay as "trid".
   id                  String    @id @db.VarChar(191)

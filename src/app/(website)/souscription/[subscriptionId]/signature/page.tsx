@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Position of "Signature" in the progress bar. */
-const SIGNATURE_STEP = 4;
+/** Position of "Signature" in the progress bar (the first step is 0). */
+const SIGNATURE_STEP = 3;
 
 export default async function SubscriptionSignaturePage({
   params,

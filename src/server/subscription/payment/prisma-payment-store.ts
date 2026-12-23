@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 import { statusCodeOf, statusIdOf } from "../statuses";
 import type { NewPayment, PaymentStore } from "./start-payment";
+import type { PaymentCheckStore } from "./check-payment";
 
 /** Thrown inside a transaction to cancel all its writes. */
 class PaymentConflictError extends Error {}
@@ -119,6 +120,122 @@ export const prismaPaymentStore: PaymentStore = {
           },
         });
       }
+    });
+  },
+};
+
+/** Closes a pending payment and moves its subscription, in one transaction. */
+async function closePendingPayment(input: {
+  paymentId: string;
+  subscriptionId: string;
+  paymentStatus: "SUCCESS" | "FAILED";
+  providerStatus: string | null;
+  ptn: string | null;
+  subscriptionStatus: "PAID" | "SIGNED";
+  reason: string;
+}): Promise<boolean> {
+  const fromId = statusIdOf("PAYMENT_PENDING");
+  const toId = statusIdOf(input.subscriptionStatus);
+  try {
+    await prisma.$transaction(async (tx) => {
+      const closed = await tx.subscriptionPayment.updateMany({
+        where: { id: input.paymentId, subscriptionId: input.subscriptionId, status: "PENDING" },
+        data: {
+          status: input.paymentStatus,
+          providerStatus: input.providerStatus,
+          completedAt: new Date(),
+          ...(input.ptn ? { ptn: input.ptn } : {}),
+        },
+      });
+      if (closed.count !== 1) {
+        throw new PaymentConflictError();
+      }
+      const moved = await tx.subscription.updateMany({
+        where: { id: input.subscriptionId, statusId: fromId },
+        data: { statusId: toId },
+      });
+      if (moved.count !== 1) {
+        throw new PaymentConflictError();
+      }
+      await tx.subscriptionStatusHistory.create({
+        data: {
+          subscriptionId: input.subscriptionId,
+          fromStatusId: fromId,
+          toStatusId: toId,
+          reason: input.reason,
+        },
+      });
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof PaymentConflictError || isUniqueViolation(error)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Payment check store backed by the database. */
+export const prismaPaymentCheckStore: PaymentCheckStore = {
+  async findPaymentCheckState(subscriptionId, userId) {
+    // Filtering on userId here is the ownership check.
+    const subscription = await prisma.subscription.findFirst({
+      where: { id: subscriptionId, userId },
+      select: {
+        statusId: true,
+        payments: {
+          where: { status: { in: ["PENDING", "REVIEW"] } },
+          select: { id: true, status: true, amount: true, ptn: true, createdAt: true },
+          take: 1,
+        },
+      },
+    });
+    if (!subscription) {
+      return null;
+    }
+    const open = subscription.payments[0];
+    return {
+      subscriptionStatus: statusCodeOf(subscription.statusId),
+      openPayment: open
+        ? {
+            paymentId: open.id,
+            status: open.status === "REVIEW" ? "REVIEW" : "PENDING",
+            amount: open.amount,
+            ptn: open.ptn,
+            createdAt: open.createdAt,
+          }
+        : null,
+    };
+  },
+
+  markPaid({ paymentId, subscriptionId, ptn, providerStatus }) {
+    return closePendingPayment({
+      paymentId,
+      subscriptionId,
+      paymentStatus: "SUCCESS",
+      providerStatus,
+      ptn,
+      subscriptionStatus: "PAID",
+      reason: "Payment confirmed",
+    });
+  },
+
+  markFailed({ paymentId, subscriptionId, providerStatus }) {
+    return closePendingPayment({
+      paymentId,
+      subscriptionId,
+      paymentStatus: "FAILED",
+      providerStatus,
+      ptn: null,
+      subscriptionStatus: "SIGNED",
+      reason: "Payment failed",
+    });
+  },
+
+  async markForReview({ paymentId, reason, providerStatus }) {
+    await prisma.subscriptionPayment.updateMany({
+      where: { id: paymentId, status: "PENDING" },
+      data: { status: "REVIEW", reviewReason: reason, providerStatus },
     });
   },
 };

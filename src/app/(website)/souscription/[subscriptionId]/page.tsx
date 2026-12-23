@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 
@@ -31,9 +32,15 @@ const CURRENT_STEP: Record<SubscriptionStatus, number> = {
   CANCELLED: 0,
 };
 
+/** Link to the payment page, when there is something to do there. */
+const PAYMENT_LINK_LABELS: Partial<Record<SubscriptionStatus, string>> = {
+  SIGNED: "Passer au paiement",
+  PAYMENT_PENDING: "Suivre mon paiement",
+};
+
 /** Message shown once the persons can no longer be changed. */
 const LOCKED_MESSAGES: Partial<Record<SubscriptionStatus, string>> = {
-  SIGNED: "Votre demande est signée. Le paiement arrive bientôt.",
+  SIGNED: "Votre demande est signée. Il ne reste plus que le paiement.",
   PAYMENT_PENDING: "Votre paiement est en cours de traitement.",
   PAID: "Votre paiement est confirmé. Votre contrat est en préparation.",
   CONTRACT_ISSUED: "Votre contrat est émis. Vous l'avez reçu par email.",
@@ -65,6 +72,8 @@ export default async function SubscriptionPage({
   const roles = getRequiredRoles(subscription.productId, subscription.selection) ?? [];
   const isEditable =
     subscription.status === "DRAFT" || subscription.status === "DETAILS_COMPLETED";
+
+  const paymentLinkLabel = PAYMENT_LINK_LABELS[subscription.status];
 
   const initialValues = Object.fromEntries(
     subscription.persons.map((person) => [
@@ -111,9 +120,17 @@ export default async function SubscriptionPage({
               alreadySaved={subscription.status === "DETAILS_COMPLETED"}
             />
           ) : (
-            <p className="rounded-lg border border-gray-200 bg-white p-4 text-sm">
-              {LOCKED_MESSAGES[subscription.status]}
-            </p>
+            <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 text-sm">
+              <p>{LOCKED_MESSAGES[subscription.status]}</p>
+              {paymentLinkLabel && (
+                <Link
+                  href={`/souscription/${encodeURIComponent(subscription.id)}/paiement`}
+                  className="inline-block font-semibold text-brand-primary underline"
+                >
+                  {paymentLinkLabel}
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </QuotePageLayout>

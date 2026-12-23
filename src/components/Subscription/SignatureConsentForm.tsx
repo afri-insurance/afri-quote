@@ -100,7 +100,7 @@ export function SignatureConsentForm({
           reviewHash,
         );
         if (result.ok) {
-          router.push(`/souscription/${encodeURIComponent(subscriptionId)}`);
+          router.push(`/souscription/${encodeURIComponent(subscriptionId)}/paiement`);
           return;
         }
         if (result.error === "NOT_SIGNED_IN") {

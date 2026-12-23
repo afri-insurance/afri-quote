@@ -30,6 +30,7 @@ import {
   extractTravelQuoteContext,
   extractTravelQuoteProductSummaries,
 } from "@/lib/travel/evo-quote-response";
+import { describeError } from "@/server/travel/describe-error";
 import { justBoughtTravelPolicy, ownsTravelPolicy } from "@/server/travel/policy-access";
 import type { ActionResult } from "@/types/action-result";
 import type {
@@ -59,8 +60,10 @@ export async function requestTravelQuoteAction(
     let sessionId: string;
     try {
       sessionId = await createQuoteSessionId(result);
-    } catch {
-      console.error("[travel] The quote could not be saved in the database.");
+    } catch (error) {
+      console.error(
+        `[travel] The quote could not be saved in the database. ${describeError(error)}`,
+      );
       return actionFail(
         "SERVICE_UNAVAILABLE",
         "Le service est momentanément indisponible. Aucun paiement n'a été effectué. Réessayez plus tard.",
@@ -118,8 +121,10 @@ export async function selectTravelQuoteProductAction(
   let raw: IGetQuoteResponseDto | null;
   try {
     raw = await peekTravelQuoteSession(sessionId);
-  } catch {
-    console.error("[travel] The quote could not be read from the database.");
+  } catch (error) {
+    console.error(
+      `[travel] The quote could not be read from the database. ${describeError(error)}`,
+    );
     return actionFail(
       "SERVICE_UNAVAILABLE",
       "Le service est momentanément indisponible. Aucun paiement n'a été effectué. Réessayez plus tard.",

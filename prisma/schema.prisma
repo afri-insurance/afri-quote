@@ -123,7 +123,9 @@ model Subscription {
   status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
   statusHistory SubscriptionStatusHistory[]
   persons       SubscriptionPerson[]
-
+  signatureChallenges SignatureChallenge[]
+  signature     SubscriptionSignature?
+  payments      SubscriptionPayment[]
   @@index([userId])
   @@index([statusId])
 }
@@ -162,6 +164,78 @@ model SubscriptionPerson {
   /// Policyholder only (national ID card or passport number).
   idDocumentNumber String?  @db.VarChar(50)
   createdAt        DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+}
+/// A signature code sent by SMS ("Vérifiez et signez" step).
+/// Only a keyed hash of the code is stored, never the code itself.
+model SignatureChallenge {
+  id             String    @id @db.VarChar(191)
+  subscriptionId String    @db.VarChar(191)
+  /// HMAC-SHA256 of the code: 64 hex characters (checked by the database).
+  codeHash       String    @db.Char(64)
+  /// Phone the code was sent to (evidence of the signature).
+  phone          String    @db.VarChar(20)
+  expiresAt      DateTime
+  /// Wrong codes typed, 5 at most (checked by the database).
+  attempts       Int       @default(0)
+  /// Set when the code is used to sign: a code works only once.
+  consumedAt     DateTime?
+  /// Also the time the SMS was sent (used to limit sends).
+  createdAt      DateTime  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  signature    SubscriptionSignature?
+
+  @@index([subscriptionId, createdAt])
+}
+/// Proof that a customer signed a subscription with an SMS code.
+/// Append-only: a database trigger refuses any UPDATE or DELETE.
+model SubscriptionSignature {
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  /// One signature per subscription.
+  subscriptionId   String   @unique @db.VarChar(191)
+  /// The SMS code used to sign: a code signs only once.
+  challengeId      String   @unique @db.VarChar(191)
+  /// Phone that received the code.
+  phone            String   @db.VarChar(20)
+  /// Version of the consent texts accepted (see signature-consents.ts).
+  consentsVersion  String   @db.VarChar(40)
+  /// Ids of the consents accepted.
+  acceptedConsents Json
+  /// SHA-256 fingerprint of what was signed (see review-hash.ts).
+  contentHash      String   @db.Char(64)
+  signedAt         DateTime @default(now())
+
+  subscription Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  challenge    SignatureChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+}
+/// A payment attempt (Orange Money / MTN through Smobilpay).
+/// Never deleted; amount, channel, phone and subscription never change
+/// (database trigger). Partial unique indexes in the migration allow one
+/// open and one successful payment per subscription.
+model SubscriptionPayment {
+  /// Our reference, sent to Smobilpay as "trid".
+  id             String    @id @db.VarChar(191)
+  subscriptionId String    @db.VarChar(191)
+  /// "om" (Orange Money) or "momo" (MTN Mobile Money).
+  channel        String    @db.VarChar(10)
+  /// Amount asked, in FCFA, taken from the subscription (never from the browser).
+  amount         Int
+  /// Phone that pays (may differ from the policyholder's).
+  paymentPhone   String    @db.VarChar(20)
+  /// Smobilpay reference of the collection.
+  ptn            String?   @unique @db.VarChar(100)
+  /// PENDING, SUCCESS, FAILED or REVIEW (a person must check).
+  status         String    @default("PENDING") @db.VarChar(20)
+  /// Last raw status returned by Smobilpay.
+  providerStatus String?   @db.VarChar(30)
+  /// Why a person must check the payment.
+  reviewReason   String?   @db.VarChar(30)
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 

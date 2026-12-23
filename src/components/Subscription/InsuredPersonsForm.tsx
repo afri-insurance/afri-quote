@@ -103,8 +103,9 @@ export function InsuredPersonsForm({
         }));
         const result = await saveSubscriptionPersonsAction(subscriptionId, persons);
 
-        if (result.ok) {
-          router.refresh();
+              if (result.ok) {
+          // Saved and checked by the server: go straight to the review step.
+          router.push(`/souscription/${encodeURIComponent(subscriptionId)}/signature`);
           return;
         }
         if (result.error === "INVALID_PERSONS") {
@@ -115,10 +116,15 @@ export function InsuredPersonsForm({
           }
           return;
         }
-        if (result.error === "NOT_SIGNED_IN") {
-          router.push(
-            `/auth/signin?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
+        if (result.error === "PRODUCT_UNAVAILABLE") {
+          setGeneralError(
+            "Ce produit n'est pas encore disponible à la souscription en ligne.",
           );
+          return;
+        }
+        if (result.error === "NOT_EDITABLE" || result.error === "CONFLICT") {
+          // Signed in the meantime, or changed in another tab: show the current state.
+          router.refresh();
           return;
         }
         setGeneralError(UNKNOWN_ERROR);
@@ -189,11 +195,7 @@ export function InsuredPersonsForm({
         disabled={isPending}
         className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
       >
-        {isPending
-          ? "Enregistrement…"
-          : alreadySaved
-            ? "Mettre à jour mes informations"
-            : "Valider mes informations"}
+        {isPending ? "Enregistrement…" : "Valider et continuer"}
       </Button>
     </form>
   );

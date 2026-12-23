@@ -13,8 +13,8 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 /** Without a final answer after 30 minutes, a person must check the payment. */
 export const PAYMENT_REVIEW_AFTER_MS = 30 * 60 * 1000;
 
-/** Smobilpay statuses that mean the customer paid. */
-const PROVIDER_SUCCESS = new Set(["SUCCESS"]);
+/** Smobilpay statuses that mean the customer paid (DEBITED: same rule as the travel site). */
+const PROVIDER_SUCCESS = new Set(["SUCCESS", "DEBITED"]);
 /** Smobilpay statuses that mean the payment did not happen (or was refunded). */
 const PROVIDER_FAILED = new Set(["ERRORED", "REVERSED", "ERROREDREFUNDED"]);
 
@@ -52,7 +52,7 @@ export type PaymentOutcome =
 
 /**
  * Decides what to do with a payment from Smobilpay's answer.
- * A payment counts as paid only if Smobilpay says SUCCESS, for our own
+ * A payment counts as paid only if Smobilpay says so (see PROVIDER_SUCCESS), for our own
  * reference and for at least the expected amount. Doubtful cases go to a
  * person (REVIEW) instead of being accepted or refused automatically.
  */

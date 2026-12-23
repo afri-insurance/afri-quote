@@ -271,5 +271,5 @@ export function getPaymentInitiatedMessage(
         ? "saisissez *126#"
         : "suivez les instructions affichées";
 
-  return `Paiement initié. Suivez les instructions sur votre téléphone ou ${ussdHint}, puis vérifiez le statut.`;
+  return `Paiement initié. Suivez les instructions sur votre téléphone ou ${ussdHint}.`;
 }

@@ -32,7 +32,15 @@ import {
   type StartSubscriptionResult,
 } from "@/server/subscription/start-subscription";
 import { collectWithSmobilpay } from "@/server/subscription/payment/smobilpay-collector";
-import { prismaPaymentStore } from "@/server/subscription/payment/prisma-payment-store";
+import {
+  prismaPaymentCheckStore,
+  prismaPaymentStore,
+} from "@/server/subscription/payment/prisma-payment-store";
+import {
+  checkPayment,
+  type CheckPaymentResult,
+} from "@/server/subscription/payment/check-payment";
+import { verifyWithSmobilpay } from "@/server/subscription/payment/smobilpay-verifier";
 import {
   startPayment,
   type StartPaymentResult,
@@ -166,5 +174,22 @@ export async function startPaymentAction(
       newPaymentId: randomUUID,
     },
     { subscriptionId, channel, paymentPhone },
+  );
+}
+
+/**
+ * Server action called by the payment page to follow a payment.
+ * Public endpoint: the id is unknown and checked on the server.
+ * The browser only receives a state; Smobilpay is asked by the server.
+ */
+export async function checkPaymentAction(subscriptionId: unknown): Promise<CheckPaymentResult> {
+  return checkPayment(
+    {
+      getSignedInUserId,
+      store: prismaPaymentCheckStore,
+      verify: verifyWithSmobilpay,
+      now: () => new Date(),
+    },
+    { subscriptionId },
   );
 }

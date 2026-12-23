@@ -145,7 +145,6 @@ export function PoliciesTableWithFilters({ policies }: PoliciesTableWithFiltersP
   };
 
   const handleDownloadCertificate = async (policy: Policy) => {
-    console.log("handleDownloadCertificate", policy);
     const externalPolicyId = resolveExternalPolicyId(policy);
     if (!externalPolicyId) {
       toast.error("Téléchargement impossible: référence externe manquante.");
@@ -215,7 +214,6 @@ export function PoliciesTableWithFilters({ policies }: PoliciesTableWithFiltersP
       policyId: externalPolicyId,
       cancellation_reason: cancelReason.trim(),
     });
-    console.log("res", res);
     if (!res.ok) {
       toast.error(res.error?.message ?? "Annulation impossible.");
       return;

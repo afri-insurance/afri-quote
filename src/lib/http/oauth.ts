@@ -49,9 +49,7 @@ export async function getClientCredentialsAccessToken(options?: {forceRefresh?: 
     throw new Error(normalizeError(e).message);
   }
 
-  console.log('@@@res', res);
   const json = (await res.json().catch(() => ({}))) as TokenResponse;
-  console.log('@@@json', json);
 
   if (!res.ok || !json.access_token) {
     const msg = typeof (json as { error_description?: string }).error_description === "string"

@@ -17,6 +17,7 @@ import {
   QUOTE_WIZARD_STEP_CODE_TRAVELER,
   QUOTE_WIZARD_STEP_CODE_TRIP,
   TRIP_PRODUCT_CATEGORY_OPTIONS,
+  TRIP_PRODUCT_CATEGORY_STANDARD,
   URL_PARAM_ADULTS,
   URL_PARAM_AGE,
   URL_PARAM_CATEGORY,
@@ -36,6 +37,8 @@ import {
 } from "@/lib/constants/constant";
 import { TRAVEL_QUOTE_FLOW_STEP } from "@/lib/constants/quote-flow";
 import {
+  DESTINATION_AREA_WORLD,
+  DESTINATION_AREA_WORLD_STANDARD,
   destinationAreaCodeFromValue,
   destinationAreaValueFromCode,
 } from "@/lib/travel/destination-area";
@@ -239,9 +242,16 @@ export function parseTripDetailsFromSearchParams(
   const product_category = catParam
     ? (tripCategoryValueFromCode(catParam) ?? catParam.trim())
     : undefined;
-  const destination_area = dstParam
+  let destination_area = dstParam
     ? (destinationAreaValueFromCode(dstParam) ?? dstParam.trim())
     : undefined;
+  // Older links used the same code for both world zones.
+  if (
+    product_category === TRIP_PRODUCT_CATEGORY_STANDARD &&
+    destination_area === DESTINATION_AREA_WORLD
+  ) {
+    destination_area = DESTINATION_AREA_WORLD_STANDARD;
+  }
   const destination_country = dstCountryParam?.trim() || undefined;
 
   const adult = advRaw != null ? Number.parseInt(advRaw, 10) : Number.NaN;

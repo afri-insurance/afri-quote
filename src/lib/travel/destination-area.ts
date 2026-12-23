@@ -9,8 +9,13 @@ export const DESTINATION_AREA_AFRICA =
 export const DESTINATION_AREA_EUROPE =
   "Tous les pays du continent européens et les îles périphériques";
 
+/** World zone of the "Etudiant" category. */
 export const DESTINATION_AREA_WORLD =
   "Tous les pays du monde, expt le pays de résidence";
+
+/** World zone of the "Standard" category: the insurer uses another name. */
+export const DESTINATION_AREA_WORLD_STANDARD =
+  "Tous les pays du monde entier, expt le pays de résidence";
 
 export const DESTINATION_AREA_SCHENGEN =
   "Tous les pays membres de l'espace Schengen";
@@ -40,6 +45,11 @@ export const DESTINATION_AREA_OPTIONS: ReadonlyArray<{
     code: "monde",
   },
   {
+    label: "Monde entier (hors pays de résidence)",
+    value: DESTINATION_AREA_WORLD_STANDARD,
+    code: "monde-entier",
+  },
+  {
     label: "Lieux saints (hors Schengen)",
     value: DESTINATION_AREA_PILGRIMAGE,
     code: "pelerinage",
@@ -56,12 +66,6 @@ function normalizeDestinationArea(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-
-const DESTINATION_AREA_ALIASES_TO_CODE: Record<string, string> = {
-  [normalizeDestinationArea(
-    "Tous les pays du monde entier, expt le pays de résidence",
-  )]: "monde",
-};
 
 export function destinationAreaValueFromCode(
   code: string | null | undefined,
@@ -80,10 +84,7 @@ export function destinationAreaCodeFromValue(
   if (exact) return exact;
 
   const normalized = normalizeDestinationArea(v);
-  const normalizedMatch = DESTINATION_AREA_OPTIONS.find(
+  return DESTINATION_AREA_OPTIONS.find(
     (o) => normalizeDestinationArea(o.value) === normalized,
   )?.code;
-  if (normalizedMatch) return normalizedMatch;
-
-  return DESTINATION_AREA_ALIASES_TO_CODE[normalized];
 }

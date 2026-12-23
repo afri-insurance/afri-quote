@@ -68,7 +68,7 @@ export function TravelPaymentStatus({
         <p className="font-semibold">Ne payez pas une deuxième fois.</p>
       )}
       <p>
-        Référence de la commande :{" "}
+        Numéro de Référence du paiement :{" "}
         <span className="font-mono">{progress.orderId}</span>
       </p>
     </div>

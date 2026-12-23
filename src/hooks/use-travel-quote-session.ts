@@ -4,11 +4,9 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   cancelTravelPolicyAction,
-  getTravelPolicyCertificateAction,
   getTravelPolicyAction,
   requestTravelQuoteAction,
   selectTravelQuoteProductAction,
-  subscribeTravelPolicyAction,
   updateTravelPolicyAction,
 } from "@/actions/travel-session.actions";
 import { actionFail } from "@/lib/http/action-result";
@@ -17,7 +15,6 @@ import type { ActionResult } from "@/types/action-result";
 import type {
   IGetQuotePayload,
   IPolicyData,
-  SubscribePolicyInputDto,
   TravelQuoteActionData,
 } from "@/types/travel";
 
@@ -63,13 +60,6 @@ export function useSelectTravelQuoteProduct() {
   });
 }
 
-export function useSubscribeTravelPolicy() {
-  return useMutation({
-    mutationFn: (payload: SubscribePolicyInputDto) =>
-      subscribeTravelPolicyAction(payload),
-  });
-}
-
 export function useTravelPolicy(policyId: string) {
   const query = useQuery({
     queryKey: ["travelPolicy", policyId] as const,
@@ -88,12 +78,6 @@ export function useTravelPolicy(policyId: string) {
     isLoading: query.isLoading,
     refetch: query.refetch,
   };
-}
-
-export function useTravelPolicyCertificate() {
-  return useMutation({
-    mutationFn: (policyId: string) => getTravelPolicyCertificateAction(policyId),
-  });
 }
 
 export function useCancelTravelPolicy() {

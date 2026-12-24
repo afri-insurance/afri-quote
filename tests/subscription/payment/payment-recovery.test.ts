@@ -2,13 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
+  transaction: vi.fn(),
   advance: vi.fn(),
   notify: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { subscriptionPayment: { findMany: mocks.findMany } },
+  prisma: {
+    subscriptionPayment: { findMany: mocks.findMany },
+    $transaction: mocks.transaction,
+  },
 }));
 vi.mock("@/server/subscription/payment/process-payment", () => ({
   advanceSubscriptionPayment: mocks.advance,
@@ -19,7 +23,10 @@ vi.mock("@/server/subscription/payment/payment-recovery-service", () => ({
 }));
 
 import { GET } from "@/app/api/cron/subscription-payments/route";
-import { findOpenSubscriptionPaymentIds } from "@/server/subscription/payment/prisma-payment-recovery-store";
+import {
+  findOpenSubscriptionPaymentIds,
+  prismaPaymentRecoveryStore,
+} from "@/server/subscription/payment/prisma-payment-recovery-store";
 import { recoverSubscriptionPayments } from "@/server/subscription/payment/recover-payments";
 import { statusIdOf } from "@/server/subscription/statuses";
 
@@ -37,7 +44,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.unstubAllEnvs();
   vi.stubEnv("CRON_SECRET", SECRET);
-  mocks.findMany.mockResolvedValueOnce([{ id: "1" }]).mockResolvedValueOnce([{ id: "2" }]);
+  mocks.findMany
+    .mockResolvedValueOnce([{ id: "1" }])
+    .mockResolvedValueOnce([{ id: "2" }])
+    .mockResolvedValue([]);
 });
 
 describe("recovery route", () => {
@@ -64,24 +74,74 @@ describe("recovery route", () => {
 });
 
 describe("findOpenSubscriptionPaymentIds", () => {
-  it("takes pending payments first, then the reviews not alerted yet", async () => {
-    expect(await findOpenSubscriptionPaymentIds(25)).toEqual(["1", "2"]);
-    expect(mocks.findMany.mock.calls[0][0]).toMatchObject({
-      where: {
-        status: "PENDING",
-        subscription: { statusId: statusIdOf("PAYMENT_PENDING") },
-      },
-      take: 25,
-    });
-    expect(mocks.findMany.mock.calls[1][0]).toMatchObject({
-      where: { status: "REVIEW", alertedAt: null },
-      take: 24,
+  it("takes the most important needs first, each payment once", async () => {
+    expect(await findOpenSubscriptionPaymentIds(25, { hasStaffMailbox: true })).toEqual([
+      "1",
+      "2",
+    ]);
+    const queries = mocks.findMany.mock.calls.map(([query]) => query);
+    expect(queries.map((query) => query.take)).toEqual([25, 24, 23, 23]);
+    expect(queries[3].where.id).toEqual({ notIn: ["1", "2"] });
+    const paid = { status: "SUCCESS", subscription: { statusId: statusIdOf("PAID") } };
+    expect(queries.map((query) => query.where)).toMatchObject([
+      { status: "PENDING", subscription: { statusId: statusIdOf("PAYMENT_PENDING") } },
+      { ...paid, customerNotifiedAt: null },
+      { status: "REVIEW", alertedAt: null },
+      { ...paid, staffNotifiedAt: null },
+    ]);
+  });
+
+  it("does not look for staff emails while there is no mailbox", async () => {
+    await findOpenSubscriptionPaymentIds(25, { hasStaffMailbox: false });
+    expect(mocks.findMany).toHaveBeenCalledTimes(3);
+  });
+
+  it("never lets the emails take the place of pending payments", async () => {
+    expect(await findOpenSubscriptionPaymentIds(1, { hasStaffMailbox: true })).toEqual(["1"]);
+    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sendOnce", () => {
+  function fakeTransaction(options: { locked: boolean; unsent: boolean }) {
+    const update = vi.fn();
+    mocks.transaction.mockImplementation((run) =>
+      run({
+        $queryRaw: vi.fn(async () => (options.locked ? [{ id: "1" }] : [])),
+        subscriptionPayment: { count: vi.fn(async () => (options.unsent ? 1 : 0)), update },
+      }),
+    );
+    return update;
+  }
+
+  it("sends, then writes the date", async () => {
+    const update = fakeTransaction({ locked: true, unsent: true });
+    await prismaPaymentRecoveryStore.sendOnce("1", "customerNotifiedAt", async () => true);
+    expect(update.mock.calls[0][0]).toMatchObject({
+      where: { id: "1" },
+      data: { customerNotifiedAt: expect.any(Date) },
     });
   });
 
-  it("never lets the alerts take the place of pending payments", async () => {
-    expect(await findOpenSubscriptionPaymentIds(1)).toEqual(["1"]);
-    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+  it.each([
+    ["someone else is sending it", { locked: false, unsent: true }],
+    ["it was just sent", { locked: true, unsent: false }],
+  ])("does not send when %s", async (_label, state) => {
+    fakeTransaction(state);
+    const send = vi.fn(async () => true);
+    await prismaPaymentRecoveryStore.sendOnce("1", "staffNotifiedAt", send);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the email did not leave", async () => {
+    const update = fakeTransaction({ locked: true, unsent: true });
+    await prismaPaymentRecoveryStore.sendOnce("1", "staffNotifiedAt", async () => false);
+    await expect(
+      prismaPaymentRecoveryStore.sendOnce("1", "staffNotifiedAt", async () => {
+        throw new Error("refused");
+      }),
+    ).rejects.toThrow();
+    expect(update).not.toHaveBeenCalled();
   });
 });
 

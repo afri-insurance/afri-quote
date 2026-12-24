@@ -4,6 +4,7 @@ import type { ProviderPayment } from "@/server/subscription/payment/check-paymen
 import {
   advanceSubscriptionPayment,
   notifySubscriptionPayment,
+  type PaymentEmailField,
   type PaymentRecord,
 } from "@/server/subscription/payment/process-payment";
 
@@ -18,9 +19,12 @@ const PAYMENT: PaymentRecord = {
   ptn: "PTN-9",
   reviewReason: null,
   alertedAt: null,
+  customerNotifiedAt: null,
+  staffNotifiedAt: null,
   createdAt: new Date("2026-12-21T10:00:00Z"),
 };
 const REVIEW: PaymentRecord = { ...PAYMENT, status: "REVIEW", reviewReason: "TOO_LONG" };
+const PAID: PaymentRecord = { ...PAYMENT, status: "SUCCESS", subscriptionStatus: "PAID" };
 const SUCCESS: ProviderPayment = {
   status: "SUCCESS",
   amount: 4500,
@@ -35,7 +39,10 @@ function createFake(options: {
   now?: string;
 } = {}) {
   const payment = options.payment === undefined ? PAYMENT : options.payment;
+  /** The emails remembered as sent. */
+  const sent: PaymentEmailField[] = [];
   return {
+    sent,
     store: {
       markPaid: vi.fn(async () => options.saved ?? true),
       markFailed: vi.fn(async () => options.saved ?? true),
@@ -43,11 +50,20 @@ function createFake(options: {
     },
     recoveryStore: {
       findPaymentById: vi.fn(async () => payment),
-      markAlerted: vi.fn(async () => {}),
+      sendOnce: async (
+        _paymentId: string,
+        field: PaymentEmailField,
+        send: () => Promise<boolean>,
+      ) => {
+        if (await send()) sent.push(field);
+      },
     },
     verify: vi.fn(async () => (options.provider === undefined ? SUCCESS : options.provider)),
     now: () => new Date(options.now ?? "2026-12-21T10:05:00Z"),
     sendTeamAlert: vi.fn(async () => true),
+    sendCustomerConfirmation: vi.fn(async () => true),
+    sendStaffNotification: vi.fn(async () => true),
+    describeError: () => "EAUTH",
     logError: vi.fn(),
   };
 }
@@ -105,37 +121,62 @@ describe("advanceSubscriptionPayment", () => {
 });
 
 describe("notifySubscriptionPayment", () => {
-  it("alerts the team, then remembers it", async () => {
+  it("only alerts the team about a payment to check", async () => {
     const fake = createFake({ payment: REVIEW });
     await notifySubscriptionPayment(fake, "pay-1");
     expect(fake.sendTeamAlert).toHaveBeenCalledWith(REVIEW);
-    expect(fake.recoveryStore.markAlerted).toHaveBeenCalledWith("pay-1");
+    expect(fake.sent).toEqual(["alertedAt"]);
+  });
+
+  it("writes to the customer and to the staff when the subscription is paid", async () => {
+    const fake = createFake({ payment: PAID });
+    await notifySubscriptionPayment(fake, "pay-1");
+    expect(fake.sendCustomerConfirmation).toHaveBeenCalledWith(PAID);
+    expect(fake.sendStaffNotification).toHaveBeenCalledWith(PAID);
+    expect(fake.sent).toEqual(["customerNotifiedAt", "staffNotifiedAt"]);
+  });
+
+  it("sends only the email that is missing", async () => {
+    const fake = createFake({ payment: { ...PAID, customerNotifiedAt: new Date() } });
+    await notifySubscriptionPayment(fake, "pay-1");
+    expect(fake.sendCustomerConfirmation).not.toHaveBeenCalled();
+    expect(fake.sent).toEqual(["staffNotifiedAt"]);
   });
 
   it.each([
     ["already alerted", { ...REVIEW, alertedAt: new Date() }],
     ["still pending", PAYMENT],
-    ["successful", { ...PAYMENT, status: "SUCCESS" as const }],
+    ["failed", { ...PAYMENT, status: "FAILED" as const, subscriptionStatus: "SIGNED" as const }],
+    ["paid and already announced", { ...PAID, customerNotifiedAt: new Date(), staffNotifiedAt: new Date() }],
+    ["paid, with its contract already issued", { ...PAID, subscriptionStatus: "CONTRACT_ISSUED" as const }],
     ["unknown", null],
   ])("sends nothing for a payment that is %s", async (_label, payment) => {
     const fake = createFake({ payment });
     await notifySubscriptionPayment(fake, "pay-1");
     expect(fake.sendTeamAlert).not.toHaveBeenCalled();
+    expect(fake.sendCustomerConfirmation).not.toHaveBeenCalled();
+    expect(fake.sendStaffNotification).not.toHaveBeenCalled();
   });
 
-  it("keeps the alert for later when the alerts are turned off", async () => {
-    const fake = createFake({ payment: REVIEW });
-    fake.sendTeamAlert.mockResolvedValue(false);
-    await notifySubscriptionPayment(fake, "pay-1");
-    expect(fake.recoveryStore.markAlerted).not.toHaveBeenCalled();
+  it("keeps the staff emails for later when there is no mailbox", async () => {
+    const paid = createFake({ payment: PAID });
+    paid.sendStaffNotification.mockResolvedValue(false);
+    await notifySubscriptionPayment(paid, "pay-1");
+    expect(paid.sent).toEqual(["customerNotifiedAt"]);
+
+    const review = createFake({ payment: REVIEW });
+    review.sendTeamAlert.mockResolvedValue(false);
+    await notifySubscriptionPayment(review, "pay-1");
+    expect(review.sent).toEqual([]);
   });
 
-  it("tries again later when the email fails, without personal data in the logs", async () => {
-    const fake = createFake({ payment: REVIEW });
-    fake.sendTeamAlert.mockRejectedValue(new Error("refused for +237690123456"));
+  it("still tells the staff when the customer email fails, without personal data in the logs", async () => {
+    const fake = createFake({ payment: PAID });
+    fake.sendCustomerConfirmation.mockRejectedValue(new Error("refused for a@b.cm"));
     await notifySubscriptionPayment(fake, "pay-1");
-    expect(fake.recoveryStore.markAlerted).not.toHaveBeenCalled();
-    expect(fake.logError).toHaveBeenCalledTimes(1);
-    expect(fake.logError.mock.calls[0][0]).not.toContain("690123456");
+    expect(fake.sent).toEqual(["staffNotifiedAt"]);
+    expect(fake.logError.mock.calls).toEqual([
+      ["[subscription] Payment pay-1: the customer email was not sent. EAUTH"],
+    ]);
   });
 });

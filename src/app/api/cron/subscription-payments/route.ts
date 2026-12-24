@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 
+import { getSubscriptionAlertEmail } from "@/lib/env/server";
 import { paymentRecoveryDependencies } from "@/server/subscription/payment/payment-recovery-service";
 import { findOpenSubscriptionPaymentIds } from "@/server/subscription/payment/prisma-payment-recovery-store";
 import {
@@ -37,7 +38,10 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   try {
     const result = await recoverSubscriptionPayments({
-      findOpenPaymentIds: () => findOpenSubscriptionPaymentIds(MAX_PAYMENTS),
+      findOpenPaymentIds: () =>
+        findOpenSubscriptionPaymentIds(MAX_PAYMENTS, {
+          hasStaffMailbox: getSubscriptionAlertEmail() !== null,
+        }),
       advance: (paymentId) => advanceSubscriptionPayment(paymentRecoveryDependencies, paymentId),
       notify: (paymentId) => notifySubscriptionPayment(paymentRecoveryDependencies, paymentId),
       hasTimeLeft: () => Date.now() - startedAt < START_LIMIT_MS,

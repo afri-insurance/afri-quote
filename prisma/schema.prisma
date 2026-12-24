@@ -238,6 +238,10 @@ model SubscriptionPayment {
   completedAt    DateTime?
   /// When the team was warned that a person must check the payment.
   alertedAt      DateTime?
+  /// When the confirmation email was sent to the customer.
+  customerNotifiedAt DateTime?
+  /// When the subscription was sent to the staff, who issue the contract.
+  staffNotifiedAt    DateTime?
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 

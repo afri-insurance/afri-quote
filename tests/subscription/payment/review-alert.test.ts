@@ -14,6 +14,8 @@ const PAYMENT: PaymentRecord = {
   ptn: null,
   reviewReason: "TOO_LONG",
   alertedAt: null,
+  customerNotifiedAt: null,
+  staffNotifiedAt: null,
   createdAt: new Date("2026-12-21T10:00:00Z"),
 };
 

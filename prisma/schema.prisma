@@ -236,6 +236,8 @@ model SubscriptionPayment {
   reviewReason   String?   @db.VarChar(30)
   createdAt      DateTime  @default(now())
   completedAt    DateTime?
+  /// When the team was warned that a person must check the payment.
+  alertedAt      DateTime?
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
 

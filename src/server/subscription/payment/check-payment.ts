@@ -62,12 +62,17 @@ export interface PaymentCheckStore {
   }): Promise<void>;
 }
 
-export interface CheckPaymentDependencies {
-  getSignedInUserId: () => Promise<string | null>;
-  store: PaymentCheckStore;
+/** What is needed to decide a payment, with or without a signed-in customer. */
+export interface SettlePaymentDependencies {
+  store: Pick<PaymentCheckStore, "markPaid" | "markFailed" | "markForReview">;
   /** Asks Smobilpay. Returns null when there is no clear answer. */
   verify: (query: { ptn: string | null; reference: string }) => Promise<ProviderPayment | null>;
   now: () => Date;
+}
+
+export interface CheckPaymentDependencies extends SettlePaymentDependencies {
+  getSignedInUserId: () => Promise<string | null>;
+  store: PaymentCheckStore;
 }
 
 export type PaymentState = "NOT_STARTED" | "PENDING" | "PAID" | "FAILED" | "REVIEW";
@@ -119,7 +124,24 @@ export async function checkPayment(
     // A person checks it: no automatic decision anymore.
     return { ok: true, state: "REVIEW" };
   }
+  return {
+    ok: true,
+    state: await settlePendingPayment(dependencies, { ...payment, subscriptionId }),
+  };
+}
 
+/**
+ * Asks Smobilpay about a PENDING payment, then saves the decision.
+ * Shared by the payment page and the recovery job: the only place where a
+ * payment becomes paid. The caller has already checked who may ask.
+ */
+export async function settlePendingPayment(
+  dependencies: SettlePaymentDependencies,
+  payment: Pick<OpenPayment, "paymentId" | "amount" | "ptn" | "createdAt"> & {
+    subscriptionId: string;
+  },
+): Promise<PaymentState> {
+  const { subscriptionId } = payment;
   const provider = await dependencies.verify({
     ptn: payment.ptn,
     reference: payment.paymentId,
@@ -146,7 +168,7 @@ export async function checkPayment(
         providerStatus,
       });
       // Not saved: something changed meanwhile; the next check reads the new state.
-      return { ok: true, state: saved ? "PAID" : "PENDING" };
+      return saved ? "PAID" : "PENDING";
     }
     case "FAILED": {
       const saved = await dependencies.store.markFailed({
@@ -154,7 +176,7 @@ export async function checkPayment(
         subscriptionId,
         providerStatus,
       });
-      return { ok: true, state: saved ? "FAILED" : "PENDING" };
+      return saved ? "FAILED" : "PENDING";
     }
     case "REVIEW":
       await dependencies.store.markForReview({
@@ -162,8 +184,8 @@ export async function checkPayment(
         reason: decision.reason,
         providerStatus,
       });
-      return { ok: true, state: "REVIEW" };
+      return "REVIEW";
     case "PENDING":
-      return { ok: true, state: "PENDING" };
+      return "PENDING";
   }
 }

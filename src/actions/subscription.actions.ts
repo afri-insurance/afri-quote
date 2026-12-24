@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 
 import { getServerSession } from "next-auth";
+import { after } from "next/server";
 
 import { authOptions } from "@/auth";
 import { getSignatureCodeSecret } from "@/lib/env/server";
@@ -40,6 +41,7 @@ import {
   checkPayment,
   type CheckPaymentResult,
 } from "@/server/subscription/payment/check-payment";
+import { notifyCheckedSubscription } from "@/server/subscription/payment/payment-recovery-service";
 import { verifyWithSmobilpay } from "@/server/subscription/payment/smobilpay-verifier";
 import {
   startPayment,
@@ -181,9 +183,10 @@ export async function startPaymentAction(
  * Server action called by the payment page to follow a payment.
  * Public endpoint: the id is unknown and checked on the server.
  * The browser only receives a state; Smobilpay is asked by the server.
+ * Paid, or to be checked by a person: the emails leave after the answer.
  */
 export async function checkPaymentAction(subscriptionId: unknown): Promise<CheckPaymentResult> {
-  return checkPayment(
+  const result = await checkPayment(
     {
       getSignedInUserId,
       store: prismaPaymentCheckStore,
@@ -192,4 +195,13 @@ export async function checkPaymentAction(subscriptionId: unknown): Promise<Check
     },
     { subscriptionId },
   );
+  // "ok" means that the id is valid and belongs to the signed-in customer.
+  if (
+    result.ok &&
+    typeof subscriptionId === "string" &&
+    (result.state === "PAID" || result.state === "REVIEW")
+  ) {
+    after(() => notifyCheckedSubscription(subscriptionId));
+  }
+  return result;
 }

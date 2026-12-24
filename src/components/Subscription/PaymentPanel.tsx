@@ -10,6 +10,7 @@ import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { getPaymentInitiatedMessage } from "@/lib/errorCode";
+import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import {
   type InitialPaymentState,
   mayAlreadyBePaying,
@@ -102,8 +103,14 @@ export function PaymentPanel({ subscriptionId, premiumAmount, initialState }: Pa
         <h2 className="text-lg font-bold text-green-800">Paiement confirmé</h2>
         <p className="text-sm">
           Nous avons bien reçu votre paiement de {formatAutoAmount(premiumAmount, "FCFA")}.
-          Notre équipe prépare votre contrat.
         </p>
+        <p className="text-sm font-semibold">{CONTRACT_NOTICE}</p>
+        <a
+          href={`/souscription/${encodeURIComponent(subscriptionId)}/recu`}
+          className="inline-flex w-full items-center justify-center rounded-lg bg-brand-primary px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-orange-600 sm:w-auto"
+        >
+          Télécharger mon reçu (PDF)
+        </a>
       </section>
     );
   }

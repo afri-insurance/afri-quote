@@ -9,10 +9,11 @@
 export const STATUS_GROUPS = ["IN_PROGRESS", "ACTIVE", "CLOSED"] as const;
 export type StatusGroup = (typeof STATUS_GROUPS)[number];
 
-export type ContractAction =
-  | { kind: "LINK"; label: string; href: string }
-  /** Asks for a reason, then sends the request to the travel insurer. */
-  | { kind: "CANCEL_TRAVEL_POLICY"; label: string; externalPolicyId: string };
+/** A page the customer can open from the line of the contract. */
+export interface ContractAction {
+  label: string;
+  href: string;
+}
 
 export interface CustomerContract {
   /** Unique across all products (used as a list key). */
@@ -38,7 +39,7 @@ export interface CustomerContract {
 export type ContractSource = (userId: string) => Promise<CustomerContract[]>;
 
 export function detailAction(href: string): ContractAction {
-  return { kind: "LINK", label: "Voir le détail", href };
+  return { label: "Voir le détail", href };
 }
 
 /** Contracts of a customer from every source, most recent first. */

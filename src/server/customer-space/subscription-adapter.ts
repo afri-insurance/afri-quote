@@ -68,7 +68,6 @@ export function subscriptionToContract(record: SubscriptionRecord): CustomerCont
   const actions: ContractAction[] = [];
   if (view.resumePath !== undefined) {
     actions.push({
-      kind: "LINK",
       label: "Reprendre",
       href: `${detailHref}${view.resumePath}`,
     });

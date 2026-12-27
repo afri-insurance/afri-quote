@@ -31,19 +31,9 @@ export function travelPolicyToContract(policy: TravelPolicyRecord): CustomerCont
     statusLabel: "Contrat émis",
     date: policy.createdAt,
     amount: policy.amount,
-    // Every action needs the contract id of the insurer.
-    actions:
-      externalPolicyId && detailHref
-        ? [
-            detailAction(detailHref),
-            { kind: "LINK", label: "Mettre à jour", href: `${detailHref}/update` },
-            {
-              kind: "CANCEL_TRAVEL_POLICY",
-              label: "Annuler le contrat",
-              externalPolicyId,
-            },
-          ]
-        : [],
+    // Read only: changing or cancelling a policy is not offered online for now.
+    // The documents are on the detail page.
+    actions: detailHref ? [detailAction(detailHref)] : [],
     detailHref,
   };
 }

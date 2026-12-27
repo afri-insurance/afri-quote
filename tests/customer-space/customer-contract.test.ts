@@ -84,7 +84,6 @@ describe("subscriptionToContract", () => {
     ["PAYMENT_PENDING", "/souscription/sub1/paiement"],
   ])("resumes %s at %s", (status, href) => {
     expect(subscriptionToContract(subscription({ status })).actions[0]).toEqual({
-      kind: "LINK",
       label: "Reprendre",
       href,
     });
@@ -102,14 +101,14 @@ describe("subscriptionToContract", () => {
   it("never offers the same page twice", () => {
     for (const status of SUBSCRIPTION_STATUSES) {
       const { actions } = subscriptionToContract(subscription({ status }));
-      const hrefs = actions.map((action) => (action.kind === "LINK" ? action.href : ""));
+      const hrefs = actions.map((action) => action.href);
       expect(new Set(hrefs).size).toBe(hrefs.length);
     }
   });
 });
 
 describe("travelPolicyToContract", () => {
-  it("shows an issued contract with every action it had before", () => {
+  it("shows an issued contract that can be read, but not changed or cancelled", () => {
     const contract = travelPolicyToContract(policy());
     expect(contract).toMatchObject({
       productLabel: "Assurance Voyage",
@@ -121,13 +120,7 @@ describe("travelPolicyToContract", () => {
       detailHref: "/dashboard/policies/EXT-1",
     });
     expect(contract.actions).toEqual([
-      { kind: "LINK", label: "Voir le détail", href: "/dashboard/policies/EXT-1" },
-      { kind: "LINK", label: "Mettre à jour", href: "/dashboard/policies/EXT-1/update" },
-      {
-        kind: "CANCEL_TRAVEL_POLICY",
-        label: "Annuler le contrat",
-        externalPolicyId: "EXT-1",
-      },
+      { label: "Voir le détail", href: "/dashboard/policies/EXT-1" },
     ]);
   });
 

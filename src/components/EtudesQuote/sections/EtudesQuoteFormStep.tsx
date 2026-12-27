@@ -3,14 +3,19 @@
 import { useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 
+import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
+import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
+import { ETUDES_INSURANCE_PRODUCT_DATA } from "@/lib/constants/etudes_insurance";
 import {
   calculateEtudesQuote,
-  getEtudesDureeOptions,
-  getEtudesRenteOptions,
+  getEtudesAgeOptions,
+  getEtudesDureePaiementMax,
+  getEtudesDureePaiementOptions,
+  getEtudesDureeServiceOptions,
 } from "@/lib/etudes/calculate-etudes-quote";
 import type {
   EtudesQuoteFormInput,
@@ -19,19 +24,25 @@ import type {
 
 interface EtudesQuoteFormStepProps {
   initialForm?: EtudesQuoteFormInput | null;
+  /** Why the answers found in the URL were refused, if they were */
+  errorMessage?: string | null;
   onSubmit: (form: EtudesQuoteFormInput, quote: EtudesQuoteResult) => void;
 }
 
 export function EtudesQuoteFormStep({
   initialForm,
+  errorMessage,
   onSubmit,
 }: EtudesQuoteFormStepProps) {
-  const renteOptions = useMemo(() => getEtudesRenteOptions(), []);
-  const dureeOptions = useMemo(() => getEtudesDureeOptions(), []);
+  const ageOptions = useMemo(() => getEtudesAgeOptions(), []);
+  const dureeServiceOptions = useMemo(() => getEtudesDureeServiceOptions(), []);
 
-  const [renteAnnuelle, setRenteAnnuelle] = useState(
-    initialForm?.rente_annuelle != null
-      ? String(initialForm.rente_annuelle)
+  const [age, setAge] = useState(
+    initialForm?.age != null ? String(initialForm.age) : "",
+  );
+  const [dureePaiement, setDureePaiement] = useState(
+    initialForm?.duree_paiement != null
+      ? String(initialForm.duree_paiement)
       : "",
   );
   const [dureeService, setDureeService] = useState(
@@ -40,30 +51,24 @@ export function EtudesQuoteFormStep({
       : "",
   );
 
-  const hasExplicitRente =
-    renteAnnuelle !== "" &&
-    renteOptions.some((option) => option.value === renteAnnuelle);
-  const hasExplicitDuree =
-    dureeService !== "" &&
-    dureeOptions.some((option) => option.value === dureeService);
+  const dureePaiementOptions = useMemo(
+    () => (age !== "" ? getEtudesDureePaiementOptions(Number(age)) : []),
+    [age],
+  );
 
   const formInput = useMemo((): EtudesQuoteFormInput | null => {
-    if (!hasExplicitRente || !hasExplicitDuree) return null;
-    const renteValue = Number.parseInt(renteAnnuelle, 10);
-    const dureeValue = Number.parseInt(dureeService, 10);
-    if (!Number.isFinite(renteValue) || !Number.isFinite(dureeValue)) {
-      return null;
-    }
+    if (age === "" || dureePaiement === "" || dureeService === "") return null;
     return {
-      rente_annuelle: renteValue,
-      duree_service: dureeValue,
+      age: Number(age),
+      duree_paiement: Number(dureePaiement),
+      duree_service: Number(dureeService),
     };
-  }, [renteAnnuelle, dureeService, hasExplicitRente, hasExplicitDuree]);
+  }, [age, dureePaiement, dureeService]);
 
-  const quoteResult = useMemo(
-    () => (formInput ? calculateEtudesQuote(formInput) : null),
-    [formInput],
-  );
+  const quoteResult = useMemo(() => {
+    const result = formInput ? calculateEtudesQuote(formInput) : null;
+    return result?.ok ? result.quote : null;
+  }, [formInput]);
 
   const canSubmit = quoteResult != null && formInput != null;
 
@@ -80,26 +85,69 @@ export function EtudesQuoteFormStep({
           annuelle pour les frais de scolarité en cas de Décès ou Invalidité
           Absolue et Définitive (IAD) d&apos;un parent ou tuteur.
         </p>
+        {errorMessage ? (
+          <p role="alert" className="text-sm text-error-500">
+            {errorMessage}
+          </p>
+        ) : null}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
-            <Label htmlFor="etudes-rente">Rente annuelle</Label>
+            <Label htmlFor="etudes-age">Âge du souscripteur</Label>
             <Select
-              id="etudes-rente"
-              value={hasExplicitRente ? renteAnnuelle : ""}
-              onChange={setRenteAnnuelle}
-              options={renteOptions}
-              placeholder="Choisir la rente"
+              id="etudes-age"
+              value={age}
+              onChange={(value) => {
+                setAge(value);
+                setDureePaiement("");
+              }}
+              options={ageOptions}
+              placeholder="Choisir l'âge"
             />
           </div>
 
           <div>
-            <Label htmlFor="etudes-duree">Durée du service de la rente</Label>
+            <Label htmlFor="etudes-duree-paiement">
+              Durée de paiement des cotisations
+            </Label>
             <Select
-              id="etudes-duree"
-              value={hasExplicitDuree ? dureeService : ""}
-              onChange={setDureeService}
-              options={dureeOptions}
+              id="etudes-duree-paiement"
+              value={dureePaiement}
+              onChange={setDureePaiement}
+              options={dureePaiementOptions}
               placeholder="Choisir la durée"
+              disabled={age === ""}
+            />
+            <p className="mt-1.5 text-xs text-gray-500">
+              {age === ""
+                ? "Choisissez d'abord l'âge."
+                : `Maximum ${getEtudesDureePaiementMax(Number(age))} ans à cet âge.`}
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="etudes-duree-service">
+              Durée de service de la rente
+            </Label>
+            <Select
+              id="etudes-duree-service"
+              value={dureeService}
+              onChange={setDureeService}
+              options={dureeServiceOptions}
+              placeholder="Choisir la durée"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="etudes-rente">Rente annuelle</Label>
+            <Input
+              id="etudes-rente"
+              readOnly
+              className="cursor-not-allowed bg-gray-50!"
+              value={formatAutoAmount(
+                ETUDES_INSURANCE_PRODUCT_DATA.rente_annuelle,
+                ETUDES_INSURANCE_PRODUCT_DATA.document_info.devise,
+              )}
+              hint="Montant fixe pour ce produit."
             />
           </div>
         </div>

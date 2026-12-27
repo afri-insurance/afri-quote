@@ -3,6 +3,7 @@
 import { QuoteAmountBreakdownTable } from "@/components/Quote/layout/QuoteAmountBreakdownTable";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
+import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 import { getEtudesBreakdownTableRows } from "@/lib/etudes/etudes-breakdown-display";
 import type { EtudesQuoteResult } from "@/types/etudes-insurance";
 
@@ -30,10 +31,6 @@ export function EtudesQuoteRecapStep({
 }: EtudesQuoteRecapStepProps) {
   const { breakdown, devise } = quote;
   const breakdownTableRows = getEtudesBreakdownTableRows(breakdown, devise);
-  const dureeLabel =
-    breakdown.duree_service === 1
-      ? "1 an"
-      : `${breakdown.duree_service} ans`;
 
   return (
     <div className="space-y-4">
@@ -51,7 +48,18 @@ export function EtudesQuoteRecapStep({
               label="Rente annuelle"
               value={formatAutoAmount(breakdown.rente_annuelle, devise)}
             />
-            <RecapRow label="Durée" value={dureeLabel} />
+            <RecapRow
+              label="Âge du souscripteur"
+              value={formatEtudesYears(breakdown.age)}
+            />
+            <RecapRow
+              label="Durée de paiement des cotisations"
+              value={formatEtudesYears(breakdown.duree_paiement)}
+            />
+            <RecapRow
+              label="Durée de service de la rente"
+              value={formatEtudesYears(breakdown.duree_service)}
+            />
           </div>
         </div>
 

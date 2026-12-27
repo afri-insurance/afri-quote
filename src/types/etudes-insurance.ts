@@ -1,39 +1,26 @@
-export interface EtudesTarifRow {
-  rente_annuelle: number;
-  duree_service: number; // en années (3, 5, 7, 10, 15)
-  cotisation: number;
-}
-
 export interface EtudesInsuranceProductData {
   document_info: {
     titre: string;
     compagnie: string;
     devise: string;
   };
-  /** Tranches de rente annuelle possibles */
-  rentes_annuelles: number[];
-  /** Durées de service de la rente (en années) */
-  durees_service: number[];
-  /** Tableau des cotisations : rente_annuelle → durée → cotisation */
-  tarifs: EtudesTarifRow[];
+  /** Fixed yearly annuity paid to the child (FCFA) */
+  rente_annuelle: number;
   description: string;
-  /** Âge min du souscripteur (parent/tuteur) */
-  age_min_souscripteur: number;
-  /** Âge max du souscripteur (parent/tuteur) */
-  age_max_souscripteur: number;
-  /** Âge max du bénéficiaire (élève) à la souscription */
-  age_max_beneficiaire: number;
 }
 
 export interface EtudesQuoteFormInput {
-  rente_annuelle: number;
+  /** Age of the policyholder (parent or guardian) at subscription */
+  age: number;
+  /** Number of years the contributions are paid */
+  duree_paiement: number;
+  /** Number of years the annuity is paid to the child */
   duree_service: number;
 }
 
-export interface EtudesQuoteBreakdown {
+export interface EtudesQuoteBreakdown extends EtudesQuoteFormInput {
   rente_annuelle: number;
-  duree_service: number;
-  cotisation: number;
+  cotisation_mensuelle: number;
 }
 
 export interface EtudesQuoteResult {
@@ -41,6 +28,21 @@ export interface EtudesQuoteResult {
   devise: string;
   breakdown: EtudesQuoteBreakdown;
 }
+
+export type EtudesQuoteErrorCode =
+  | "INVALID_AGE"
+  | "INVALID_DUREE_PAIEMENT"
+  | "INVALID_DUREE_SERVICE";
+
+export interface EtudesQuoteError {
+  code: EtudesQuoteErrorCode;
+  /** Text shown to the customer */
+  message: string;
+}
+
+export type EtudesQuoteCalculation =
+  | { ok: true; quote: EtudesQuoteResult }
+  | { ok: false; error: EtudesQuoteError };
 
 export interface EtudesQuoteSession {
   form: EtudesQuoteFormInput;

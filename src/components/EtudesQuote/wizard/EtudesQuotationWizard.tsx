@@ -33,7 +33,7 @@ export function EtudesQuotationWizard({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { flowStep, session } = useEtudesQuoteFlowStep();
+  const { flowStep, session, error } = useEtudesQuoteFlowStep();
 
   const replaceFlowUrl = useCallback(
     (stepCode: string, form: EtudesQuoteFormInput) => {
@@ -85,6 +85,7 @@ export function EtudesQuotationWizard({
       {flowStep === ETUDES_QUOTE_FLOW_STEP.FORM && (
         <EtudesQuoteFormStep
           initialForm={session?.form}
+          errorMessage={error?.message}
           onSubmit={handleFormSubmit}
         />
       )}

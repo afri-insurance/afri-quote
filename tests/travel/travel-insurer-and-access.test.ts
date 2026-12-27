@@ -30,6 +30,10 @@ vi.mock("@/lib/server/travel-quote-cache", () => ({
   createQuoteSessionId: vi.fn(),
 }));
 vi.mock("@/services/travel.service", () => ({ travelService: mocks }));
+// Open here, so that the ownership check behind the switch stays tested.
+vi.mock("@/server/travel/policy-self-service", () => ({
+  POLICY_SELF_SERVICE_ENABLED: true,
+}));
 
 import {
   cancelTravelPolicyAction,
@@ -97,7 +101,10 @@ describe("access to a contract", () => {
 
     const cancel = await cancelTravelPolicyAction({ policyId: "777", cancellation_reason: "x" });
     const update = await updateTravelPolicyAction({ policyId: "777", payload: { a: 1 } });
-    expect([cancel.ok, update.ok]).toEqual([false, false]);
+    expect([cancel.error?.code, update.error?.code]).toEqual([
+      "POLICY_NOT_FOUND",
+      "POLICY_NOT_FOUND",
+    ]);
     expect(mocks.cancelPolicy).not.toHaveBeenCalled();
     expect(mocks.updatePolicy).not.toHaveBeenCalled();
   });

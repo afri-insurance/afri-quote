@@ -20,9 +20,11 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email ou mot de passe incorrect");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
+        // Les nouveaux comptes sont enregistrés en minuscules, certains anciens non.
+        const typedEmail = credentials.email.trim();
+        const user =
+          (await prisma.user.findUnique({ where: { email: typedEmail } })) ??
+          (await prisma.user.findUnique({ where: { email: typedEmail.toLowerCase() } }));
 
         if (!user) {
           throw new Error("Email ou mot de passe incorrect");

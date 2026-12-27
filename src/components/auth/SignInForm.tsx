@@ -195,6 +195,16 @@ export default function SignInForm() {
             Définir mon mot de passe
           </Link>
         </p>
+
+        <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400 flex flex-col items-center">
+          Pas encore de compte ?{" "}
+          <Link
+            href={`/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+            className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
+          >
+            Créer un compte
+          </Link>
+        </p>
       </div>
     </div>
   );

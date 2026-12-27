@@ -14,12 +14,12 @@ const USER = {
   passwordHash: bcrypt.hashSync("right-password", 4),
 };
 
-function signInWith(password: string): Promise<unknown> {
+function signInWith(password: string, email = USER.email): Promise<unknown> {
   // NextAuth keeps the function we wrote under "options".
   const { authorize } = authOptions.providers[0].options as {
     authorize: (credentials: Record<string, string>) => Promise<unknown>;
   };
-  return authorize({ email: USER.email, password });
+  return authorize({ email, password });
 }
 
 describe("sign-in", () => {
@@ -33,6 +33,15 @@ describe("sign-in", () => {
 
   it("accepts the right password", async () => {
     expect(await signInWith("right-password")).toMatchObject({ id: "USER" });
+  });
+
+  it("accepts an email typed with capital letters", async () => {
+    mocks.findUser.mockImplementation(async ({ where }) =>
+      where.email === USER.email ? USER : null,
+    );
+    expect(await signInWith("right-password", "Client@Example.com ")).toMatchObject({
+      id: "USER",
+    });
   });
 
   it("gives the same answer for a wrong password and an unknown email", async () => {

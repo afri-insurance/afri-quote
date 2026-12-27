@@ -24,7 +24,7 @@ const GROUP_VIEWS: Record<
 
 /** Date in Cameroon, whatever the time zone of the server. */
 const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "long",
+  dateStyle: "medium",
   timeZone: "Africa/Douala",
 });
 
@@ -35,7 +35,7 @@ export function ContractList({ contracts }: { contracts: CustomerContract[] }) {
   return (
     <div className="space-y-8">
       {groupByStatus(contracts).map(({ group, contracts: items }) => (
-        <section key={group} aria-labelledby={`contracts-${group}`} className="space-y-4">
+        <section key={group} aria-labelledby={`contracts-${group}`} className="space-y-3">
           <h2
             id={`contracts-${group}`}
             className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-slate-100"
@@ -43,9 +43,9 @@ export function ContractList({ contracts }: { contracts: CustomerContract[] }) {
             <FileText className="h-5 w-5 text-orange-500" aria-hidden />
             {GROUP_VIEWS[group].title} ({items.length})
           </h2>
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-white dark:bg-slate-900">
             {items.map((contract) => (
-              <ContractCard key={contract.key} contract={contract} />
+              <ContractRow key={contract.key} contract={contract} />
             ))}
           </ul>
         </section>
@@ -54,56 +54,53 @@ export function ContractList({ contracts }: { contracts: CustomerContract[] }) {
   );
 }
 
-function ContractCard({ contract }: { contract: CustomerContract }) {
+/** One line on a large screen, a short block with its buttons on a phone. */
+function ContractRow({ contract }: { contract: CustomerContract }) {
+  const { productLabel, description, detailHref, amount, actions } = contract;
   return (
-    <li className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-white p-5 dark:bg-slate-900">
-      <div className="space-y-2">
-        <Badge size="sm" color={GROUP_VIEWS[contract.statusGroup].badgeColor}>
-          {contract.statusLabel}
-        </Badge>
-        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          {contract.detailHref ? (
-            <Link href={contract.detailHref} className="hover:underline">
-              {contract.productLabel}
-            </Link>
-          ) : (
-            contract.productLabel
+    <li className="flex items-center gap-3 px-4 py-3 md:gap-4">
+      <div className="min-w-0 flex-1 space-y-1 text-sm md:flex md:items-center md:gap-4 md:space-y-0">
+        <div className="md:w-44 md:shrink-0">
+          <Badge size="sm" color={GROUP_VIEWS[contract.statusGroup].badgeColor}>
+            {contract.statusLabel}
+          </Badge>
+        </div>
+        <div className="min-w-0 md:flex-1">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+            {detailHref ? (
+              <Link href={detailHref} className="hover:underline">
+                {productLabel}
+              </Link>
+            ) : (
+              productLabel
+            )}
+          </h3>
+          {description && (
+            <p className="text-xs text-slate-600 dark:text-slate-300">{description}</p>
           )}
-        </h3>
-        {contract.description && (
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {contract.description}
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-2 md:block md:shrink-0 md:text-right">
+          {amount !== null && (
+            <p className="whitespace-nowrap font-medium text-slate-800 dark:text-slate-200">
+              {formatAutoAmount(amount)}
+            </p>
+          )}
+          <p className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+            {dateFormat.format(contract.date)}
           </p>
-        )}
+        </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Detail label="Date">{dateFormat.format(contract.date)}</Detail>
-        {contract.amount !== null && (
-          <Detail label="Montant">{formatAutoAmount(contract.amount)}</Detail>
+      {/* Fixed width on large screens, so that the lines stay aligned. */}
+      <div className="shrink-0 md:w-38">
+        {actions.length > 0 && (
+          <ContractActions
+            actions={actions}
+            contractName={[productLabel, description].filter(Boolean).join(" ")}
+          />
         )}
-        <div className="col-span-2">
-          <Detail label="Référence">
-            <span className="break-all font-mono text-xs">{contract.reference}</span>
-          </Detail>
-        </div>
-      </dl>
-
-      {contract.actions.length > 0 && (
-        <div className="mt-auto">
-          <ContractActions actions={contract.actions} reference={contract.reference} />
-        </div>
-      )}
+      </div>
     </li>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="text-slate-800 dark:text-slate-200">{children}</dd>
-    </div>
   );
 }
 

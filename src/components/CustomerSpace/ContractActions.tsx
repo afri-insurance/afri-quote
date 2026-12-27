@@ -18,28 +18,24 @@ import { CancelTravelPolicyDialog } from "./CancelTravelPolicyDialog";
 interface ContractActionsProps {
   /** The first one is the main button, the others go in the menu. */
   actions: ContractAction[];
-  reference: string;
+  /** Tells screen readers which contract the menu is about. */
+  contractName: string;
 }
 
-export function ContractActions({ actions, reference }: ContractActionsProps) {
+export function ContractActions({ actions, contractName }: ContractActionsProps) {
   const [policyToCancel, setPolicyToCancel] = useState<string | null>(null);
   const [mainAction, ...menuActions] = actions;
 
   return (
     <div className="flex items-center gap-2">
       {mainAction.kind === "LINK" ? (
-        <Button
-          asChild
-          size="lg"
-          className="flex-1 bg-brand-primary text-white hover:bg-brand-primary/90"
-        >
+        <Button asChild variant="outline" className="md:w-28">
           <Link href={mainAction.href}>{mainAction.label}</Link>
         </Button>
       ) : (
         <Button
-          size="lg"
           variant="destructive"
-          className="flex-1"
+          className="md:w-28"
           onClick={() => setPolicyToCancel(mainAction.externalPolicyId)}
         >
           {mainAction.label}
@@ -50,9 +46,9 @@ export function ContractActions({ actions, reference }: ContractActionsProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="outline"
-              size="icon-lg"
-              aria-label={`Autres actions pour le contrat ${reference}`}
+              variant="ghost"
+              size="icon"
+              aria-label={`Autres actions pour ${contractName}`}
             >
               <MoreHorizontal />
             </Button>

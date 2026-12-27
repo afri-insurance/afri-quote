@@ -41,7 +41,7 @@ const STATUS_VIEWS: Record<SubscriptionStatus, StatusView> = {
   // Paid, but the staff still has to issue the contract (see CONTRACT_NOTICE).
   PAID: {
     group: "IN_PROGRESS",
-    label: "Payé, contrat en cours de création (sous 48h)",
+    label: "Payé · contrat sous 48h",
   },
   CONTRACT_ISSUED: { group: "ACTIVE", label: "Contrat émis" },
   CANCELLED: { group: "CLOSED", label: "Annulé" },

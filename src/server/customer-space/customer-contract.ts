@@ -28,7 +28,7 @@ export interface CustomerContract {
   date: Date;
   /** In FCFA, null when we do not know it. */
   amount: number | null;
-  /** The first one is the main button of the card, the others go in its menu. */
+  /** The first one is the main button of the line, the others go in its menu. */
   actions: ContractAction[];
   /** null when there is no page to show. */
   detailHref: string | null;

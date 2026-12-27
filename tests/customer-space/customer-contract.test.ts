@@ -67,7 +67,7 @@ describe("subscriptionToContract", () => {
     ["DETAILS_COMPLETED", "IN_PROGRESS", "À finaliser"],
     ["SIGNED", "IN_PROGRESS", "À payer"],
     ["PAYMENT_PENDING", "IN_PROGRESS", "Paiement en attente"],
-    ["PAID", "IN_PROGRESS", "Payé, contrat en cours de création (sous 48h)"],
+    ["PAID", "IN_PROGRESS", "Payé · contrat sous 48h"],
     ["CONTRACT_ISSUED", "ACTIVE", "Contrat émis"],
     ["CANCELLED", "CLOSED", "Annulé"],
   ])("shows %s in %s as \"%s\"", (status, statusGroup, statusLabel) => {

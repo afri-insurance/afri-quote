@@ -119,7 +119,7 @@ export async function updatePasswordAction(
   if (!user?.passwordHash) {
     return actionFail(
       "NO_PASSWORD",
-      "Ce compte n'a pas de mot de passe défini. Utilisez la connexion Google.",
+      "Ce compte n'a pas encore de mot de passe. Utilisez « Mot de passe oublié » sur la page de connexion.",
     );
   }
 

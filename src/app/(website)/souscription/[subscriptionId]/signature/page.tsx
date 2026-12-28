@@ -123,6 +123,7 @@ export default async function SubscriptionSignaturePage({
                   {person.idDocumentNumber && (
                     <p>N° de CNI ou de passeport : {person.idDocumentNumber}</p>
                   )}
+                  {person.taxId && <p>NIU : {person.taxId}</p>}
                 </li>
               ))}
             </ul>

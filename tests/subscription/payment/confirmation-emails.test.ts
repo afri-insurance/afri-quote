@@ -36,9 +36,9 @@ describe("customer email", () => {
     }
   });
 
-  it("leaves out the ID document number", () => {
+  it("leaves out the ID document number, the NIU and the beneficiaries", () => {
     const email = buildCustomerEmail(RECEIPT);
-    expect(email.text + email.html).not.toContain("CNI123");
+    expect(email.text + email.html).not.toMatch(/CNI123|P0123456|Marie Essai/);
   });
 
   it("never lets a name change the HTML", () => {
@@ -74,6 +74,10 @@ describe("staff email", () => {
     expect(subject).toBe("[CONTRAT À ÉTABLIR] Afri Hemlé - souscription sub-1");
     for (const detail of [
       "CNI123",
+      "NIU : P0123456",
+      "Lieu de naissance : Bafoussam",
+      "lieu de naissance Bafoussam",
+      "Marie Essai (Mère) : 100 %",
       "12/05/1990",
       "03/02/2010",
       "+237690000002",
@@ -83,6 +87,17 @@ describe("staff email", () => {
     ]) {
       expect(text).toContain(detail);
     }
+  });
+
+  it("says so when there is no NIU and no beneficiary", () => {
+    const subscription = {
+      ...PAID_SUBSCRIPTION,
+      persons: PAID_SUBSCRIPTION.persons.map((person) => ({ ...person, taxId: null })),
+      beneficiaries: [],
+    };
+    const { text } = buildStaffEmail(subscription, buildReceipt(subscription));
+    expect(text).toContain("NIU : non renseigné");
+    expect(text).toContain("les ayants droit prévus par la loi");
   });
 
   it("goes to the staff mailbox with the receipt", async () => {

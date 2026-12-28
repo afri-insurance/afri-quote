@@ -26,6 +26,8 @@ export interface ReviewPerson {
   phone: string | null;
   /** Policyholder only. */
   idDocumentNumber: string | null;
+  /** NIU. Policyholder only, null if not given. */
+  taxId: string | null;
 }
 
 /** Everything the customer reviews, and signs, before paying. */

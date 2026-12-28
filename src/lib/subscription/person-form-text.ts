@@ -29,6 +29,7 @@ const ERROR_MESSAGES: Record<PersonErrorCode, string> = {
   INVALID_PHONE: "Numéro mobile camerounais attendu (ex. 6 90 12 34 56).",
   INVALID_ID_DOCUMENT:
     "Numéro de CNI ou de passeport invalide (lettres et chiffres).",
+  INVALID_TAX_ID: "NIU invalide (lettres et chiffres). Laissez vide si vous n'en avez pas.",
 };
 
 export function roleTitle(role: InsuredRole): string {
@@ -44,9 +45,9 @@ export function ageHint(range: AgeRange | undefined): string | null {
   return range ? `Entre ${range.min} et ${range.max} ans` : null;
 }
 
-/** Fields shown for a role: phone and ID document for the policyholder only. */
+/** Fields shown for a role: phone, ID document and NIU for the policyholder only. */
 export function fieldsForRole(role: InsuredRole): PersonField[] {
   return role === "POLICYHOLDER"
-    ? ["firstName", "lastName", "birthDate", "birthPlace", "phone", "idDocumentNumber"]
+    ? ["firstName", "lastName", "birthDate", "birthPlace", "idDocumentNumber", "taxId", "phone"]
     : ["firstName", "lastName", "birthDate", "birthPlace"];
 }

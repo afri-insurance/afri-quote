@@ -27,6 +27,8 @@ export interface CleanPerson {
   phone: string | null;
   /** Policyholder only, otherwise null. */
   idDocumentNumber: string | null;
+  /** NIU. Policyholder only, and optional. */
+  taxId: string | null;
 }
 
 export type PersonField =
@@ -35,7 +37,8 @@ export type PersonField =
   | "birthDate"
   | "birthPlace"
   | "phone"
-  | "idDocumentNumber";
+  | "idDocumentNumber"
+  | "taxId";
 
 export type PersonErrorCode =
   | "INVALID_FORM"
@@ -47,7 +50,8 @@ export type PersonErrorCode =
   | "INVALID_BIRTH_PLACE"
   | "AGE_OUT_OF_RANGE"
   | "INVALID_PHONE"
-  | "INVALID_ID_DOCUMENT";
+  | "INVALID_ID_DOCUMENT"
+  | "INVALID_TAX_ID";
 
 /** One problem, tied to a person (role) and a field when it applies. */
 export interface PersonError {
@@ -101,9 +105,10 @@ function checkPerson(
     errors.push({ role, field: "birthPlace", code: "INVALID_BIRTH_PLACE" });
   }
 
-  // Phone and ID document: policyholder only; ignored for anyone else.
+  // Phone, ID document and NIU: policyholder only; ignored for anyone else.
   let phone: string | null = null;
   let idDocumentNumber: string | null = null;
+  let taxId: string | null = null;
   if (role === "POLICYHOLDER") {
     phone = cleanCameroonMobile(readField(raw, "phone"));
     if (phone === null) {
@@ -112,6 +117,13 @@ function checkPerson(
     idDocumentNumber = cleanIdDocumentNumber(readField(raw, "idDocumentNumber"));
     if (idDocumentNumber === null) {
       errors.push({ role, field: "idDocumentNumber", code: "INVALID_ID_DOCUMENT" });
+    }
+    const rawTaxId = readField(raw, "taxId");
+    if (rawTaxId !== undefined && rawTaxId !== "") {
+      taxId = cleanIdDocumentNumber(rawTaxId);
+      if (taxId === null) {
+        errors.push({ role, field: "taxId", code: "INVALID_TAX_ID" });
+      }
     }
   }
 
@@ -127,6 +139,7 @@ function checkPerson(
       birthPlace,
       phone,
       idDocumentNumber,
+      taxId,
     },
     errors,
   };

@@ -167,6 +167,8 @@ model SubscriptionPerson {
   phone            String?  @db.VarChar(20)
   /// Policyholder only (national ID card or passport number).
   idDocumentNumber String?  @db.VarChar(50)
+  /// Policyholder only, optional: NIU (taxpayer number).
+  taxId            String?  @db.VarChar(50)
   createdAt        DateTime @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)

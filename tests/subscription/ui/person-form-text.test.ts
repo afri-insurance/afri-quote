@@ -20,6 +20,7 @@ const ALL_CODES: PersonErrorCode[] = [
   "AGE_OUT_OF_RANGE",
   "INVALID_PHONE",
   "INVALID_ID_DOCUMENT",
+  "INVALID_TAX_ID",
 ];
 
 describe("person form texts", () => {

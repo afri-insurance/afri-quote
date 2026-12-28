@@ -39,9 +39,15 @@ async function findPaid(
               firstName: true,
               lastName: true,
               birthDate: true,
+              birthPlace: true,
               phone: true,
               idDocumentNumber: true,
+              taxId: true,
             },
+          },
+          beneficiaries: {
+            select: { fullName: true, relationship: true, sharePercent: true },
+            orderBy: { position: "asc" },
           },
         },
       },
@@ -65,6 +71,7 @@ async function findPaid(
       ...person,
       birthDate: person.birthDate.toISOString().slice(0, 10),
     })),
+    beneficiaries: subscription.beneficiaries,
   };
 }
 

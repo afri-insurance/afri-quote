@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import type { SelectionLine } from "../pricing/describe-selection";
 import type { ProposalSection } from "../products/types";
 import { BRAND_COLORS, COMPANY } from "../receipt/company";
 import { PdfHeader, PdfLine, pdfStyles } from "../receipt/pdf-layout";
 import { toPdfText } from "../receipt/pdf-text";
 import type { ContractProposal } from "./build-contract-proposal";
 
-const RESERVATION = "Proposition - sous réserve. Ce document n'est pas le contrat définitif.";
-
 const styles = StyleSheet.create({
   page: { ...pdfStyles.page, paddingBottom: 60 },
-  subtitle: { marginTop: 4, fontSize: 12, color: "#4b5563" },
+  title: { ...pdfStyles.title, fontSize: 15 },
   reservation: {
     marginTop: 12,
     padding: 8,
@@ -81,72 +80,64 @@ function Table({ columns, rows }: { columns: Column[]; rows: string[][] }) {
   );
 }
 
+function Lines({ lines }: { lines: readonly SelectionLine[] }) {
+  // Two beneficiaries can have the same name.
+  return lines.map((line, index) => <PdfLine key={index} {...line} />);
+}
+
 const SECTIONS: Record<
   ProposalSection,
   { title: string; render: (proposal: ContractProposal) => ReactNode }
 > = {
-  GENERAL: {
-    title: "Informations générales",
-    render: (proposal) =>
-      proposal.general.map((line) => <PdfLine key={line.label} {...line} />),
+  SUBSCRIBER: {
+    title: "Souscripteur",
+    render: (proposal) => <Lines lines={proposal.subscriber} />,
   },
   INSURED: {
-    title: "Assuré(s)",
+    title: "Assurés couverts",
     render: (proposal) => (
       <Table
         columns={[
           { title: "Qualité", flex: 2 },
-          { title: "Nom et prénom", flex: 3 },
-          { title: "Informations", flex: 4 },
+          { title: "Nom et prénoms", flex: 4 },
+          { title: "Date et lieu de naissance", flex: 3 },
+          { title: "Capital garanti", flex: 2, align: "right" },
         ]}
         rows={proposal.insured.map((person) => [
           person.roleLabel,
           person.fullName,
-          person.details,
+          person.birth,
+          person.capital,
         ])}
       />
     ),
   },
-  PRODUCT: {
-    title: "Caractéristiques du produit",
-    render: (proposal) => (
-      <>
-        <Text style={styles.paragraph}>{toPdfText(proposal.description)}</Text>
-        <PdfLine label="Produit" value={proposal.productName} />
-        {proposal.characteristics.map((line) => (
-          <PdfLine key={line.label} {...line} />
-        ))}
-      </>
-    ),
+  BENEFICIARIES: {
+    title: "Bénéficiaires en cas de décès",
+    render: (proposal) => <Lines lines={proposal.beneficiaries} />,
+  },
+  CONTRACT_LIFE: {
+    title: "Vie du contrat",
+    render: (proposal) => <Lines lines={proposal.contractLife} />,
   },
   GUARANTEES: {
-    title: "Tableau des garanties",
-    render: (proposal) => (
-      <Table
-        columns={[
-          { title: "Garantie", flex: 4 },
-          { title: "Capital", flex: 3, align: "right" },
-          { title: "Franchise", flex: 2, align: "right" },
-          { title: "Prime annuelle", flex: 2, align: "right" },
-        ]}
-        rows={proposal.guarantees.map((guarantee) => [
-          guarantee.label,
-          guarantee.capital,
-          guarantee.deductible,
-          guarantee.premium,
-        ])}
-      />
-    ),
-  },
-  PREMIUM: {
-    title: "Décompte de prime",
+    title: "Garanties et prime",
     render: (proposal) => (
       <>
-        {proposal.premiumLines.map((line) => (
-          <PdfLine key={line.label} {...line} />
-        ))}
+        <Table
+          columns={[
+            { title: "Garantie", flex: 4 },
+            { title: "Capital garanti", flex: 3, align: "right" },
+            { title: "Prime annuelle", flex: 2, align: "right" },
+          ]}
+          rows={proposal.guarantees.map((guarantee) => [
+            guarantee.label,
+            guarantee.capital,
+            guarantee.premium,
+          ])}
+        />
         <View style={{ ...pdfStyles.total, marginTop: 8 }} wrap={false}>
-          <Text>Prime annuelle TTC à payer</Text>
+          <Text>Total prime annuelle TTC</Text>
           <Text>{toPdfText(proposal.total)}</Text>
         </View>
       </>
@@ -181,9 +172,12 @@ export function ContractProposalDocument({
     <Document title={proposal.title} author={COMPANY.legalName} language="fr">
       <Page size="A4" style={styles.page}>
         <PdfHeader logo={logo} />
-        <Text style={pdfStyles.title}>{toPdfText(proposal.title)}</Text>
-        <Text style={styles.subtitle}>{toPdfText(proposal.productName)}</Text>
-        <Text style={styles.reservation}>{RESERVATION}</Text>
+        <Text style={styles.title}>{toPdfText(proposal.title)}</Text>
+        <Text style={styles.reservation}>{toPdfText(proposal.reservation)}</Text>
+        <View style={pdfStyles.section}>
+          <PdfLine label="Référence de la demande" value={proposal.reference} />
+          <PdfLine label="Date d'édition" value={proposal.editedOn} />
+        </View>
 
         {proposal.sections.map((id) => (
           // Only the legal notices can be long enough to need two pages.
@@ -196,7 +190,7 @@ export function ContractProposalDocument({
         ))}
 
         <View style={styles.footer} fixed>
-          <Text>{`Proposition - sous réserve  |  ${proposal.version}`}</Text>
+          <Text>{toPdfText(`${proposal.reservation}  |  ${proposal.version}`)}</Text>
           <Text
             render={({ pageNumber, totalPages }) => `Page ${pageNumber} / ${totalPages}`}
           />

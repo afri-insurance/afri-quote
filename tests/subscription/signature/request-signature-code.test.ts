@@ -30,6 +30,7 @@ const READY: BuildReviewResult = {
         birthPlace: "Douala",
         phone: "+237690123456",
         idDocumentNumber: "AB12345",
+        taxId: "P0123456",
       },
     ],
     beneficiaries: [],

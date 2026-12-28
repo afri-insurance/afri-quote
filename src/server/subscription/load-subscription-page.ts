@@ -16,6 +16,7 @@ export interface SavedPerson {
   birthPlace: string | null;
   phone: string | null;
   idDocumentNumber: string | null;
+  taxId: string | null;
 }
 
 export interface SubscriptionPageData {
@@ -26,6 +27,8 @@ export interface SubscriptionPageData {
   status: SubscriptionStatus;
   persons: SavedPerson[];
   beneficiaries: Beneficiary[];
+  /** Address of the customer's account. */
+  customerEmail: string | null;
 }
 
 /**
@@ -47,6 +50,7 @@ export async function loadOwnedSubscription(
       quoteSelection: true,
       premiumAmount: true,
       statusId: true,
+      user: { select: { email: true } },
       persons: {
         select: {
           role: true,
@@ -56,6 +60,7 @@ export async function loadOwnedSubscription(
           birthPlace: true,
           phone: true,
           idDocumentNumber: true,
+          taxId: true,
         },
       },
       beneficiaries: {
@@ -78,5 +83,6 @@ export async function loadOwnedSubscription(
       birthDate: person.birthDate.toISOString().slice(0, 10),
     })),
     beneficiaries: subscription.beneficiaries,
+    customerEmail: subscription.user.email,
   };
 }

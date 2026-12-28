@@ -18,6 +18,7 @@ const REVIEW: SubscriptionReview = {
       birthPlace: "Douala",
       phone: "+237690123456",
       idDocumentNumber: "AB12345",
+      taxId: "P0123456",
     },
   ],
   beneficiaries: [{ fullName: "Marie Mballa", relationship: "Mère", sharePercent: 100 }],
@@ -36,6 +37,7 @@ describe("computeReviewHash", () => {
     ["the premium", { ...REVIEW, premiumAmount: 4501 }],
     ["a name", { ...REVIEW, persons: [{ ...REVIEW.persons[0], lastName: "Mbala" }] }],
     ["the birth place", { ...REVIEW, persons: [{ ...REVIEW.persons[0], birthPlace: "Yaoundé" }] }],
+    ["the NIU", { ...REVIEW, persons: [{ ...REVIEW.persons[0], taxId: null }] }],
     ["a beneficiary", { ...REVIEW, beneficiaries: [] }],
     ["the ID number", { ...REVIEW, persons: [{ ...REVIEW.persons[0], idDocumentNumber: "AB12346" }] }],
     [

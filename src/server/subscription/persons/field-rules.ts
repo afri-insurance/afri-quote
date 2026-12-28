@@ -83,7 +83,7 @@ export function cleanCameroonMobile(value: unknown): string | null {
 }
 
 /**
- * ID card or passport number: letters and digits, 5 to 50 characters,
+ * ID card, passport or taxpayer number (NIU): letters and digits, 5 to 50 characters,
  * hyphens allowed. Returned in capitals, without spaces.
  */
 export function cleanIdDocumentNumber(value: unknown): string | null {

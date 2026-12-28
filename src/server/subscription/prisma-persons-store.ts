@@ -54,6 +54,7 @@ export const prismaPersonsStore: PersonsStore = {
           birthPlace: person.birthPlace,
           phone: person.phone,
           idDocumentNumber: person.idDocumentNumber,
+          taxId: person.taxId,
         })),
       });
 

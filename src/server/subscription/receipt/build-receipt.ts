@@ -1,5 +1,6 @@
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 
+import type { Beneficiary } from "../beneficiaries/validate-beneficiaries";
 import { describeSelection, type SelectionLine } from "../pricing/describe-selection";
 import { getProduct } from "../products";
 import { INSURED_ROLES } from "../products/types";
@@ -18,6 +19,8 @@ export interface PaidSubscription {
   paidAt: Date;
   customerEmail: string | null;
   persons: PaidPerson[];
+  /** Empty: the heirs set by law. */
+  beneficiaries: Beneficiary[];
 }
 
 export interface PaidPerson {
@@ -26,10 +29,14 @@ export interface PaidPerson {
   lastName: string;
   /** "YYYY-MM-DD". */
   birthDate: string;
+  /** Null if saved before it was asked. */
+  birthPlace: string | null;
   /** Policyholder only. */
   phone: string | null;
   /** Policyholder only. */
   idDocumentNumber: string | null;
+  /** NIU. Policyholder only, null if not given. */
+  taxId: string | null;
 }
 
 /** What the receipt and the emails show, ready to print. */

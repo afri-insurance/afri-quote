@@ -1,8 +1,10 @@
 "use client";
 
+import { EtudesQuoteRecapRow } from "@/components/EtudesQuote/layout/EtudesQuoteRecapRow";
 import { QuoteAmountBreakdownTable } from "@/components/Quote/layout/QuoteAmountBreakdownTable";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
+import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 import { getEtudesBreakdownTableRows } from "@/lib/etudes/etudes-breakdown-display";
 import type { EtudesQuoteResult } from "@/types/etudes-insurance";
 
@@ -13,15 +15,6 @@ interface EtudesQuoteRecapStepProps {
   onContinue: () => void;
 }
 
-function RecapRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-3 border-b border-gray-200 pb-3 last:border-0 last:pb-0">
-      <span className="font-semibold text-text-main">{label}</span>
-      <span className="text-right text-text-main">{value}</span>
-    </div>
-  );
-}
-
 export function EtudesQuoteRecapStep({
   quote,
   isSubmitting = false,
@@ -30,10 +23,6 @@ export function EtudesQuoteRecapStep({
 }: EtudesQuoteRecapStepProps) {
   const { breakdown, devise } = quote;
   const breakdownTableRows = getEtudesBreakdownTableRows(breakdown, devise);
-  const dureeLabel =
-    breakdown.duree_service === 1
-      ? "1 an"
-      : `${breakdown.duree_service} ans`;
 
   return (
     <div className="space-y-4">
@@ -46,12 +35,23 @@ export function EtudesQuoteRecapStep({
         <div className="rounded-lg border border-border bg-card p-4">
           <h3 className="mb-3 text-base font-semibold">Contrat</h3>
           <div className="space-y-3">
-            <RecapRow label="Produit" value={quote.productName} />
-            <RecapRow
+            <EtudesQuoteRecapRow label="Produit" value={quote.productName} />
+            <EtudesQuoteRecapRow
               label="Rente annuelle"
               value={formatAutoAmount(breakdown.rente_annuelle, devise)}
             />
-            <RecapRow label="Durée" value={dureeLabel} />
+            <EtudesQuoteRecapRow
+              label="Âge du souscripteur"
+              value={formatEtudesYears(breakdown.age)}
+            />
+            <EtudesQuoteRecapRow
+              label="Durée de paiement des cotisations"
+              value={formatEtudesYears(breakdown.duree_paiement)}
+            />
+            <EtudesQuoteRecapRow
+              label="Durée de service de la rente"
+              value={formatEtudesYears(breakdown.duree_service)}
+            />
           </div>
         </div>
 

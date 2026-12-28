@@ -11,7 +11,7 @@ import {
 } from "@/lib/constants/constant";
 import { ETUDES_QUOTE_FLOW_STEP } from "@/lib/constants/etudes-quote-flow";
 import { parseEtudesQuoteSessionFromSearchParams } from "@/lib/etudes/etudes-quote-wizard-url";
-import type { EtudesQuoteSession } from "@/types/etudes-insurance";
+import type { EtudesQuoteError, EtudesQuoteSession } from "@/types/etudes-insurance";
 
 const STEP_CODE_TO_INDEX: Record<string, number> = {
   [ETUDES_QUOTE_WIZARD_STEP_CODE_FORM]: ETUDES_QUOTE_FLOW_STEP.FORM,
@@ -22,17 +22,19 @@ const STEP_CODE_TO_INDEX: Record<string, number> = {
 export function useEtudesQuoteFlowStep(): {
   flowStep: number;
   session: EtudesQuoteSession | null;
+  error: EtudesQuoteError | null;
 } {
   const searchParams = useSearchParams();
 
   return useMemo(() => {
     const stepCode = searchParams.get(URL_PARAM_STEP);
+    const { session, error } =
+      parseEtudesQuoteSessionFromSearchParams(searchParams);
+    // Without a valid quote there is nothing to show after the form.
     const flowStep =
-      stepCode != null
+      stepCode != null && session != null
         ? (STEP_CODE_TO_INDEX[stepCode] ?? ETUDES_QUOTE_FLOW_STEP.FORM)
         : ETUDES_QUOTE_FLOW_STEP.FORM;
-    const session =
-      parseEtudesQuoteSessionFromSearchParams(searchParams);
-    return { flowStep, session };
+    return { flowStep, session, error };
   }, [searchParams]);
 }

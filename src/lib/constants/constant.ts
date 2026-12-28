@@ -154,8 +154,9 @@ export const URL_PARAM_PREVOYANCE_DURATION = "pvdur";
 export const URL_PARAM_PREVOYANCE_CAPITAL = "pvcap";
 
 /** Query params du parcours devis Afrikids Etudes. */
-export const URL_PARAM_ETUDES_RENTE = "etrente";
-export const URL_PARAM_ETUDES_DUREE = "etduree";
+export const URL_PARAM_ETUDES_AGE = "etage";
+export const URL_PARAM_ETUDES_DUREE_PAIEMENT = "etpaie";
+export const URL_PARAM_ETUDES_DUREE_SERVICE = "etduree";
 
 /** Query params du parcours devis Individuelle Accidents. */
 export const URL_PARAM_ACCIDENTS_CLASSE = "acls";

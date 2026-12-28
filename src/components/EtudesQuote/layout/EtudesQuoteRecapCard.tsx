@@ -1,6 +1,7 @@
 "use client";
 
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
+import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 import type { EtudesQuoteResult } from "@/types/etudes-insurance";
 
 interface EtudesQuoteRecapCardProps {
@@ -9,10 +10,6 @@ interface EtudesQuoteRecapCardProps {
 
 export function EtudesQuoteRecapCard({ quote }: EtudesQuoteRecapCardProps) {
   const { breakdown, devise } = quote;
-  const dureeLabel =
-    breakdown.duree_service === 1
-      ? "1 an"
-      : `${breakdown.duree_service} ans`;
 
   return (
     <div className="overflow-hidden rounded-lg border border-gray-200/80 bg-white">
@@ -26,10 +23,21 @@ export function EtudesQuoteRecapCard({ quote }: EtudesQuoteRecapCardProps) {
             label: "Rente annuelle",
             value: formatAutoAmount(breakdown.rente_annuelle, devise),
           },
-          { label: "Durée", value: dureeLabel },
           {
-            label: "Cotisation",
-            value: formatAutoAmount(breakdown.cotisation, devise),
+            label: "Âge du souscripteur",
+            value: formatEtudesYears(breakdown.age),
+          },
+          {
+            label: "Durée de paiement",
+            value: formatEtudesYears(breakdown.duree_paiement),
+          },
+          {
+            label: "Durée de service",
+            value: formatEtudesYears(breakdown.duree_service),
+          },
+          {
+            label: "Cotisation mensuelle",
+            value: formatAutoAmount(breakdown.cotisation_mensuelle, devise),
             large: true,
           },
         ].map(({ label, value, highlight, large }) => (

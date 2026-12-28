@@ -84,6 +84,10 @@ describe("buildContractProposal", () => {
       ["1 000 000 FCFA par assuré", "9 000 FCFA"],
       ["500 000 FCFA par assuré", "2 500 FCFA"],
     ]);
+    expect(proposal.guarantees.map((row) => row.label)).toEqual([
+      "Décès toutes causes et IAD\nFormule Capi, option Confort",
+      "Décès toutes causes et IAD\nSolo Enfant",
+    ]);
     expect(plain(proposal.total)).toBe("11 500 FCFA");
   });
 

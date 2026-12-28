@@ -40,6 +40,7 @@ export type ProposalSection =
   | "SUBSCRIBER"
   | "INSURED"
   | "BENEFICIARIES"
+  | "PURPOSE"
   | "CONTRACT_LIFE"
   | "GUARANTEES"
   | "LEGAL";
@@ -68,6 +69,8 @@ export interface ContractProposalConfig {
   reservation: string;
   /** Sections printed, in this order. */
   sections: readonly ProposalSection[];
+  /** What the contract is for, in one paragraph. */
+  purpose: string;
   /** Dates, duration...: what does not depend on the customer. */
   contractLife: readonly SelectionLine[];
   legalNotices: readonly string[];

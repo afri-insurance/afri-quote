@@ -116,6 +116,10 @@ const SECTIONS: Record<
     title: "Bénéficiaires en cas de décès",
     render: (proposal) => <Lines lines={proposal.beneficiaries} />,
   },
+  PURPOSE: {
+    title: "Objet de la garantie",
+    render: (proposal) => <Text>{toPdfText(proposal.purpose)}</Text>,
+  },
   CONTRACT_LIFE: {
     title: "Vie du contrat",
     render: (proposal) => <Lines lines={proposal.contractLife} />,

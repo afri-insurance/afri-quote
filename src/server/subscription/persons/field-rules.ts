@@ -5,6 +5,7 @@
  */
 
 export const NAME_MAX_LENGTH = 100;
+export const TEXT_MAX_LENGTH = 100;
 
 /** Letters (accents included), then letters, spaces, hyphens or apostrophes. */
 const NAME_PATTERN = /^\p{L}[\p{L}\p{M} '’-]*$/u;
@@ -19,6 +20,18 @@ export function cleanName(value: unknown): string | null {
     return null;
   }
   return NAME_PATTERN.test(name) ? name : null;
+}
+
+/** Starts with a letter, then also accepts digits and usual punctuation. */
+const TEXT_PATTERN = /^\p{L}[\p{L}\p{M}\d '’.,()/-]*$/u;
+
+/** Short free text, e.g. a birth place ("Yaoundé 1er") or a relationship. */
+export function cleanText(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const text = value.trim().replace(/\s+/g, " ");
+  return text.length <= TEXT_MAX_LENGTH && TEXT_PATTERN.test(text) ? text : null;
 }
 
 /**

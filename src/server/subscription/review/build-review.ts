@@ -1,3 +1,7 @@
+import {
+  sharesAreComplete,
+  type Beneficiary,
+} from "../beneficiaries/validate-beneficiaries";
 import type { SubscriptionPageData } from "../load-subscription-page";
 import { getRequiredRoles } from "../persons/required-roles";
 import {
@@ -17,6 +21,7 @@ export interface ReviewPerson {
   lastName: string;
   /** "YYYY-MM-DD". */
   birthDate: string;
+  birthPlace: string;
   /** Policyholder only. */
   phone: string | null;
   /** Policyholder only. */
@@ -33,6 +38,8 @@ export interface SubscriptionReview {
   premiumAmount: number;
   /** Policyholder first, then spouse, parent and children. */
   persons: ReviewPerson[];
+  /** Empty: the heirs set by law. */
+  beneficiaries: Beneficiary[];
   /** Versions of the documents the customer can read before signing. */
   documents: { proposalVersion: string; generalTermsVersion: string };
   /** Phone that receives the signature code, last two digits only. */
@@ -92,10 +99,11 @@ export function buildSubscriptionReview(
 
   const persons: ReviewPerson[] = [];
   for (const person of subscription.persons) {
-    if (!isInsuredRole(person.role)) {
+    // No birth place: saved before it was asked, the customer must add it.
+    if (!isInsuredRole(person.role) || person.birthPlace === null) {
       return INVALID_DATA;
     }
-    persons.push({ ...person, role: person.role });
+    persons.push({ ...person, role: person.role, birthPlace: person.birthPlace });
   }
   persons.sort((a, b) => roleOrder(a.role) - roleOrder(b.role));
 
@@ -105,6 +113,11 @@ export function buildSubscriptionReview(
     .sort((a, b) => roleOrder(a) - roleOrder(b))
     .join(",");
   if (savedRoles !== expectedRoles) {
+    return INVALID_DATA;
+  }
+
+  const { beneficiaries } = subscription;
+  if (!sharesAreComplete(beneficiaries.map((line) => line.sharePercent))) {
     return INVALID_DATA;
   }
 
@@ -126,6 +139,7 @@ export function buildSubscriptionReview(
       selection,
       premiumAmount: subscription.premiumAmount,
       persons,
+      beneficiaries,
       documents: {
         proposalVersion: product.contractProposal.version,
         generalTermsVersion: product.generalTerms.version,

@@ -24,6 +24,7 @@ const ERROR_MESSAGES: Record<PersonErrorCode, string> = {
   INVALID_NAME:
     "Lettres uniquement (accents, espaces, tirets et apostrophes acceptés).",
   INVALID_BIRTH_DATE: "Date de naissance invalide.",
+  INVALID_BIRTH_PLACE: "Merci d'indiquer le lieu de naissance (ex. Douala).",
   AGE_OUT_OF_RANGE: "L'âge n'est pas couvert par ce produit.",
   INVALID_PHONE: "Numéro mobile camerounais attendu (ex. 6 90 12 34 56).",
   INVALID_ID_DOCUMENT:
@@ -46,6 +47,6 @@ export function ageHint(range: AgeRange | undefined): string | null {
 /** Fields shown for a role: phone and ID document for the policyholder only. */
 export function fieldsForRole(role: InsuredRole): PersonField[] {
   return role === "POLICYHOLDER"
-    ? ["firstName", "lastName", "birthDate", "phone", "idDocumentNumber"]
-    : ["firstName", "lastName", "birthDate"];
+    ? ["firstName", "lastName", "birthDate", "birthPlace", "phone", "idDocumentNumber"]
+    : ["firstName", "lastName", "birthDate", "birthPlace"];
 }

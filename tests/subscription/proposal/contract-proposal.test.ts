@@ -32,6 +32,7 @@ const SUBSCRIPTION: SubscriptionPageData = {
       firstName: "Paul",
       lastName: "Essai",
       birthDate: "2010-02-03",
+      birthPlace: "Douala",
       phone: null,
       idDocumentNumber: null,
     },
@@ -40,10 +41,12 @@ const SUBSCRIPTION: SubscriptionPageData = {
       firstName: "Éloïse",
       lastName: "Essai",
       birthDate: "1990-05-12",
+      birthPlace: "Douala",
       phone: "+237690000002",
       idDocumentNumber: "CNI123",
     },
   ],
+  beneficiaries: [],
 };
 // 00:30 the next day in Douala.
 const TODAY = new Date("2026-12-24T23:30:00Z");
@@ -130,6 +133,7 @@ describe("contract proposal route", () => {
       ...person,
       birthDate: new Date(person.birthDate),
     })),
+    beneficiaries: SUBSCRIPTION.beneficiaries,
   });
 
   it("asks a visitor to sign in", async () => {

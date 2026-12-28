@@ -51,8 +51,22 @@ export const prismaPersonsStore: PersonsStore = {
           firstName: person.firstName,
           lastName: person.lastName,
           birthDate: person.birthDate,
+          birthPlace: person.birthPlace,
           phone: person.phone,
           idDocumentNumber: person.idDocumentNumber,
+        })),
+      });
+
+      await tx.subscriptionBeneficiary.deleteMany({
+        where: { subscriptionId: update.subscriptionId },
+      });
+      await tx.subscriptionBeneficiary.createMany({
+        data: update.beneficiaries.map((beneficiary, index) => ({
+          subscriptionId: update.subscriptionId,
+          position: index + 1,
+          fullName: beneficiary.fullName,
+          relationship: beneficiary.relationship,
+          sharePercent: beneficiary.sharePercent,
         })),
       });
 

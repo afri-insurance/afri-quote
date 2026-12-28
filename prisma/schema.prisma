@@ -124,6 +124,7 @@ model Subscription {
   status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
   statusHistory SubscriptionStatusHistory[]
   persons       SubscriptionPerson[]
+  beneficiaries SubscriptionBeneficiary[]
   signatureChallenges SignatureChallenge[]
   signature     SubscriptionSignature?
   payments      SubscriptionPayment[]
@@ -160,6 +161,8 @@ model SubscriptionPerson {
   firstName        String   @db.VarChar(100)
   lastName         String   @db.VarChar(100)
   birthDate        DateTime @db.Date
+  /// Required by the website; null for persons saved before it was asked.
+  birthPlace       String?  @db.VarChar(100)
   /// Policyholder only (used for the SMS signature code).
   phone            String?  @db.VarChar(20)
   /// Policyholder only (national ID card or passport number).
@@ -170,6 +173,26 @@ model SubscriptionPerson {
 
   @@index([subscriptionId])
 }
+
+/// Who receives the death benefit. None saved: the heirs set by law.
+/// Personal data: never logged, only what the contract needs.
+model SubscriptionBeneficiary {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId String   @db.VarChar(191)
+  /// Order chosen by the customer, 1 to 3 (checked by the database).
+  position       Int
+  fullName       String   @db.VarChar(100)
+  /// Link with the insured person, typed by the customer.
+  relationship   String   @db.VarChar(100)
+  /// Whole percent, 1 to 100. The server checks that the total is 100.
+  sharePercent   Int
+  createdAt      DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, position])
+}
+
 /// A signature code sent by SMS ("Vérifiez et signez" step).
 /// Only a keyed hash of the code is stored, never the code itself.
 model SignatureChallenge {

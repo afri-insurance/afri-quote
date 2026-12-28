@@ -27,6 +27,10 @@ export function computeReviewHash(
       person.phone,
       person.idDocumentNumber,
     ]),
+    documents: [
+      review.documents.proposalVersion,
+      review.documents.generalTermsVersion,
+    ],
     consentsVersion,
   };
   return createHash("sha256").update(JSON.stringify(signedContent)).digest("hex");

@@ -47,7 +47,7 @@ export interface Receipt {
   ptn: string;
 }
 
-const ROLE_LABELS: Record<string, string> = {
+export const ROLE_LABELS: Record<string, string> = {
   POLICYHOLDER: "Assuré principal",
   SPOUSE: "Conjoint(e)",
   PARENT: "Parent",

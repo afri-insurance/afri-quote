@@ -59,6 +59,7 @@ model User {
   sessions      Session[]
   policies      Policy[]
   subscriptions Subscription[]
+  signatures    SubscriptionSignature[]
 }
 
 model VerificationToken {
@@ -197,9 +198,21 @@ model SubscriptionSignature {
   id               String   @id @default(cuid()) @db.VarChar(191)
   /// One signature per subscription.
   subscriptionId   String   @unique @db.VarChar(191)
-  /// The SMS code used to sign: a code signs only once.
-  challengeId      String   @unique @db.VarChar(191)
-  /// Phone that received the code.
+  /// "SMS" (code received by SMS) or "SIMPLE" (one click).
+  method           String   @default("SMS") @db.VarChar(20)
+  /// The SMS code used to sign: a code signs only once. Null for a simple signature.
+  challengeId      String?  @unique @db.VarChar(191)
+  /// Account that signed (null for the first signatures, saved before this column).
+  signedByUserId   String?  @db.VarChar(191)
+  /// First and last name of the policyholder when signing.
+  signerName       String?  @db.VarChar(201)
+  /// IP address the signature came from, null if unknown.
+  ipAddress        String?  @db.VarChar(45)
+  /// Version of the contract proposal shown before signing.
+  documentVersion  String?  @db.VarChar(80)
+  /// Version of the general terms shown before signing.
+  generalTermsVersion String? @db.VarChar(80)
+  /// Phone of the policyholder (received the code of an SMS signature).
   phone            String   @db.VarChar(20)
   /// Version of the consent texts accepted (see signature-consents.ts).
   consentsVersion  String   @db.VarChar(40)
@@ -210,7 +223,8 @@ model SubscriptionSignature {
   signedAt         DateTime @default(now())
 
   subscription Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
-  challenge    SignatureChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+  challenge    SignatureChallenge? @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+  signedBy     User?               @relation(fields: [signedByUserId], references: [id], onDelete: Restrict)
 }
 /// A payment attempt (Orange Money / MTN through Smobilpay).
 /// Never deleted; amount, channel, phone and subscription never change

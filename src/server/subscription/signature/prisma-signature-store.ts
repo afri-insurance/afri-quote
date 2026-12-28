@@ -41,15 +41,21 @@ export const prismaSignatureStore: SignatureStore = {
 
     try {
       await prisma.$transaction(async (tx) => {
-        // The code is used only if it was not used yet.
-        const used = await tx.signatureChallenge.updateMany({
-          where: {
-            id: signature.challengeId,
-            subscriptionId: signature.subscriptionId,
-            consumedAt: null,
-          },
-          data: { consumedAt: new Date() },
-        });
+        // The code is used only if it was not used yet (simple signature: no code).
+        if (signature.challengeId !== null) {
+          const used = await tx.signatureChallenge.updateMany({
+            where: {
+              id: signature.challengeId,
+              subscriptionId: signature.subscriptionId,
+              consumedAt: null,
+            },
+            data: { consumedAt: new Date() },
+          });
+          if (used.count !== 1) {
+            // Throwing cancels the whole transaction: nothing is saved.
+            throw new SignatureConflictError();
+          }
+        }
         // Only this user's subscription, and only if still DETAILS_COMPLETED.
         const moved = await tx.subscription.updateMany({
           where: {
@@ -59,8 +65,7 @@ export const prismaSignatureStore: SignatureStore = {
           },
           data: { statusId: toId },
         });
-        if (used.count !== 1 || moved.count !== 1) {
-          // Throwing cancels the whole transaction: nothing is saved.
+        if (moved.count !== 1) {
           throw new SignatureConflictError();
         }
 
@@ -69,13 +74,22 @@ export const prismaSignatureStore: SignatureStore = {
             subscriptionId: signature.subscriptionId,
             fromStatusId: fromId,
             toStatusId: toId,
-            reason: "Signed with SMS code",
+            reason:
+              signature.method === "SMS"
+                ? "Signed with SMS code"
+                : "Signed with one click",
           },
         });
         await tx.subscriptionSignature.create({
           data: {
             subscriptionId: signature.subscriptionId,
+            method: signature.method,
             challengeId: signature.challengeId,
+            signedByUserId: signature.userId,
+            signerName: signature.signerName,
+            ipAddress: signature.ipAddress,
+            documentVersion: signature.documentVersion,
+            generalTermsVersion: signature.generalTermsVersion,
             phone: signature.phone,
             consentsVersion: signature.consentsVersion,
             acceptedConsents: signature.acceptedConsents,

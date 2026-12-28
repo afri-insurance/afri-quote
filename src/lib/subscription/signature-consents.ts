@@ -2,6 +2,8 @@
 export interface SignatureConsent {
   id: string;
   text: string;
+  /** Words of the text that open the general terms, if any. */
+  generalTermsLink?: string;
 }
 
 /**
@@ -12,7 +14,7 @@ export const SIGNATURE_CONSENTS_VERSION = "2026-12-draft-1";
 
 /**
  * PROVISIONAL wording, to be validated by the DCCM.
- * The general terms box only makes sense once the document is provided.
+ * The general terms are a provisional file until the official one is provided.
  */
 export const SIGNATURE_CONSENTS: readonly SignatureConsent[] = [
   {
@@ -22,6 +24,7 @@ export const SIGNATURE_CONSENTS: readonly SignatureConsent[] = [
   {
     id: "GENERAL_TERMS",
     text: "J'ai pris connaissance des conditions générales du produit et je les accepte.",
+    generalTermsLink: "conditions générales",
   },
   {
     id: "DATA_PROCESSING",

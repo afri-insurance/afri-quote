@@ -3,10 +3,12 @@
 import { randomUUID } from "node:crypto";
 
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
 import { after } from "next/server";
 
 import { authOptions } from "@/auth";
 import { getSignatureCodeSecret } from "@/lib/env/server";
+import { readClientIp } from "@/lib/http/client-ip";
 import { sendSms } from "@/server/sms/send-sms";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getSubscribableProduct } from "@/server/subscription/products";
@@ -28,6 +30,7 @@ import {
   type RequestSignatureCodeResult,
 } from "@/server/subscription/signature/request-signature-code";
 import { generateSignatureCode } from "@/server/subscription/signature/signature-code";
+import { SMS_SIGNATURE_ENABLED } from "@/server/subscription/signature/sms-signature";
 import {
   startSubscription,
   type StartSubscriptionResult,
@@ -111,11 +114,15 @@ export async function saveSubscriptionPersonsAction(
  * Server action called by "Recevoir mon code de signature".
  * Public endpoint: both parameters are unknown and checked on the server;
  * only the owner can ask, for a subscription ready to sign.
+ * Closed while the SMS signature is off: no SMS can be sent.
  */
 export async function requestSignatureCodeAction(
   subscriptionId: unknown,
   consents: unknown,
 ): Promise<RequestSignatureCodeResult> {
+  if (!SMS_SIGNATURE_ENABLED) {
+    return { ok: false, error: "SMS_DISABLED" };
+  }
   return requestSignatureCode(
     {
       getSignedInUserId,
@@ -137,7 +144,8 @@ export async function requestSignatureCodeAction(
 /**
  * Server action called by "Signer ma demande".
  * Public endpoint: every parameter is unknown and checked on the server;
- * only the owner can sign, with the last code sent, what the page showed.
+ * only the owner can sign what the page showed. The server decides whether
+ * the last code sent is needed: while it is, no signature works without it.
  */
 export async function signSubscriptionAction(
   subscriptionId: unknown,
@@ -151,7 +159,10 @@ export async function signSubscriptionAction(
       loadOwnedReview,
       store: prismaSignatureStore,
       now: () => new Date(),
-      secret: getSignatureCodeSecret(),
+      verification: SMS_SIGNATURE_ENABLED
+        ? { method: "SMS", secret: getSignatureCodeSecret() }
+        : { method: "SIMPLE" },
+      ipAddress: readClientIp(await headers()),
     },
     { subscriptionId, code, consents, reviewHash },
   );

@@ -36,9 +36,9 @@ describe("customer email", () => {
     }
   });
 
-  it("leaves out the ID document number, the NIU and the beneficiaries", () => {
+  it("leaves out the ID document number, the NIU, the address and the beneficiaries", () => {
     const email = buildCustomerEmail(RECEIPT);
-    expect(email.text + email.html).not.toMatch(/CNI123|P0123456|Marie Essai/);
+    expect(email.text + email.html).not.toMatch(/CNI123|P0123456|Marie Essai|Rue 12|Commerçante/);
   });
 
   it("never lets a name change the HTML", () => {
@@ -75,6 +75,8 @@ describe("staff email", () => {
     for (const detail of [
       "CNI123",
       "NIU : P0123456",
+      "Adresse : Rue 12, Akwa, Douala",
+      "Profession : Commerçante",
       "Lieu de naissance : Bafoussam",
       "lieu de naissance Bafoussam",
       "Marie Essai (Mère) : 100 %",

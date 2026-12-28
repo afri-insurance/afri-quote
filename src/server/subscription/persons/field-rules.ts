@@ -6,6 +6,7 @@
 
 export const NAME_MAX_LENGTH = 100;
 export const TEXT_MAX_LENGTH = 100;
+export const ADDRESS_MAX_LENGTH = 200;
 
 /** Letters (accents included), then letters, spaces, hyphens or apostrophes. */
 const NAME_PATTERN = /^\p{L}[\p{L}\p{M} '’-]*$/u;
@@ -32,6 +33,20 @@ export function cleanText(value: unknown): string | null {
   }
   const text = value.trim().replace(/\s+/g, " ");
   return text.length <= TEXT_MAX_LENGTH && TEXT_PATTERN.test(text) ? text : null;
+}
+
+/** May start with a number, but a number alone is not an address. */
+const ADDRESS_PATTERN = /^(?=.*\p{L})[\p{L}\d][\p{L}\p{M}\d '’.,:;()/&°#-]*$/u;
+
+/** Postal address on one line, e.g. "B.P. 1234, Akwa, Douala". */
+export function cleanAddress(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const address = value.trim().replace(/\s+/g, " ");
+  return address.length <= ADDRESS_MAX_LENGTH && ADDRESS_PATTERN.test(address)
+    ? address
+    : null;
 }
 
 /**

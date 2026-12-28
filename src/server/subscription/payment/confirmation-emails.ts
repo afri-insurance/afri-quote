@@ -151,6 +151,8 @@ export function buildStaffEmail(
         ["Téléphone", policyholder.phone ?? NOT_GIVEN],
         ["Numéro de CNI ou de passeport", policyholder.idDocumentNumber ?? NOT_GIVEN],
         ["NIU", policyholder.taxId ?? NOT_GIVEN],
+        ["Adresse", policyholder.address ?? NOT_GIVEN],
+        ["Profession", policyholder.occupation ?? NOT_GIVEN],
         ["Email", subscription.customerEmail ?? NOT_GIVEN],
       ]),
       "",

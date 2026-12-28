@@ -37,6 +37,10 @@ export interface PaidPerson {
   idDocumentNumber: string | null;
   /** NIU. Policyholder only, null if not given. */
   taxId: string | null;
+  /** Policyholder only. Null if saved before it was asked. */
+  address: string | null;
+  /** Policyholder only. Null if saved before it was asked. */
+  occupation: string | null;
 }
 
 /** What the receipt and the emails show, ready to print. */

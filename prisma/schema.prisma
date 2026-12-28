@@ -169,6 +169,10 @@ model SubscriptionPerson {
   idDocumentNumber String?  @db.VarChar(50)
   /// Policyholder only, optional: NIU (taxpayer number).
   taxId            String?  @db.VarChar(50)
+  /// Policyholder only: required by the website, null if saved before it was asked.
+  address          String?  @db.VarChar(200)
+  /// Policyholder only: required by the website, null if saved before it was asked.
+  occupation       String?  @db.VarChar(100)
   createdAt        DateTime @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)

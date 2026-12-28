@@ -21,6 +21,8 @@ const ALL_CODES: PersonErrorCode[] = [
   "INVALID_PHONE",
   "INVALID_ID_DOCUMENT",
   "INVALID_TAX_ID",
+  "INVALID_ADDRESS",
+  "INVALID_OCCUPATION",
 ];
 
 describe("person form texts", () => {

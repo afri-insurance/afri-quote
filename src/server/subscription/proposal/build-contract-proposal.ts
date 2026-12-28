@@ -33,7 +33,7 @@ export type BuildContractProposalResult =
   | { ok: true; proposal: ContractProposal }
   | { ok: false; error: BuildReviewError | "PREMIUM_MISMATCH" };
 
-/** The customer did not give it, or is not asked for it: never invented. */
+/** The customer did not give it: never invented. */
 const NOT_PROVIDED = "À préciser";
 
 const amountText = (amount: number) => formatAutoAmount(amount, "FCFA");
@@ -84,8 +84,7 @@ export function buildContractProposal(
       subscriber: [
         { label: "Nom", value: subscriber.lastName },
         { label: "Prénoms", value: subscriber.firstName },
-        // Not asked by the website yet.
-        { label: "Adresse", value: NOT_PROVIDED },
+        { label: "Adresse", value: subscriber.address ?? NOT_PROVIDED },
         { label: "Email", value: subscription.customerEmail ?? NOT_PROVIDED },
         { label: "Téléphone", value: subscriber.phone ?? NOT_PROVIDED },
         { label: "Lieu de naissance", value: subscriber.birthPlace },
@@ -94,8 +93,7 @@ export function buildContractProposal(
           value: subscriber.idDocumentNumber ?? NOT_PROVIDED,
         },
         { label: "NIU", value: subscriber.taxId ?? NOT_PROVIDED },
-        // Not asked by the website yet.
-        { label: "Profession", value: NOT_PROVIDED },
+        { label: "Profession", value: subscriber.occupation ?? NOT_PROVIDED },
       ],
       insured: review.persons.map((person) => ({
         roleLabel: ROLE_LABELS[person.role] ?? person.role,

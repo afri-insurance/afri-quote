@@ -39,6 +39,8 @@ const READY: Extract<BuildReviewResult, { ok: true }> = {
         phone: PHONE,
         idDocumentNumber: "AB12345",
         taxId: "P0123456",
+        address: "Rue 12, Akwa, Douala",
+        occupation: "Commerçante",
       },
     ],
     beneficiaries: [],

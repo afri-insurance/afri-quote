@@ -17,6 +17,8 @@ const POLICYHOLDER = {
   birthPlace: "Douala",
   phone: "6 90 12 34 56",
   idDocumentNumber: "ab123456",
+  address: "Rue 12, Akwa, Douala",
+  occupation: "Commerçante",
 };
 
 const PARENT = {
@@ -51,7 +53,7 @@ describe("validatePersons", () => {
 
   it("ignores a phone or ID number given for another person", () => {
     const result = validate(
-      [POLICYHOLDER, { ...PARENT, phone: "690000000", idDocumentNumber: "ZZ99999", taxId: "P0123456" }],
+      [POLICYHOLDER, { ...PARENT, phone: "690000000", idDocumentNumber: "ZZ99999", taxId: "P0123456", address: "Akwa" }],
       ["POLICYHOLDER", "PARENT"],
     );
 
@@ -59,6 +61,8 @@ describe("validatePersons", () => {
       phone: null,
       idDocumentNumber: null,
       taxId: null,
+      address: null,
+      occupation: null,
     });
   });
 
@@ -77,6 +81,24 @@ describe("validatePersons", () => {
       errors: [{ role: "POLICYHOLDER", field: "taxId", code: "INVALID_TAX_ID" }],
     });
   });
+
+  it.each(["B.P. 1234, Akwa, Douala", "12 rue n° 3", "Mélen (face à l'école)"])(
+    "accepts the address %s",
+    (address) => {
+      const result = validate([{ ...POLICYHOLDER, address }], ["POLICYHOLDER"]);
+      expect(result.ok && result.persons[0].address).toBe(address);
+    },
+  );
+
+  it.each([undefined, " ", "1234", "<b>Akwa</b>", "a".repeat(201)])(
+    "refuses the address %s",
+    (address) => {
+      expect(validate([{ ...POLICYHOLDER, address }], ["POLICYHOLDER"])).toEqual({
+        ok: false,
+        errors: [{ role: "POLICYHOLDER", field: "address", code: "INVALID_ADDRESS" }],
+      });
+    },
+  );
 
   it("reports a missing person", () => {
     expect(validate([POLICYHOLDER], ["POLICYHOLDER", "PARENT"])).toEqual({
@@ -136,7 +158,7 @@ describe("validatePersons", () => {
 
   it("collects every error of the form at once", () => {
     const result = validate(
-      [{ ...POLICYHOLDER, firstName: "<b>", birthPlace: " ", phone: "12", idDocumentNumber: "" }],
+      [{ ...POLICYHOLDER, firstName: "<b>", birthPlace: " ", phone: "12", idDocumentNumber: "", address: "123", occupation: "" }],
       ["POLICYHOLDER"],
     );
 
@@ -145,6 +167,8 @@ describe("validatePersons", () => {
       "birthPlace",
       "phone",
       "idDocumentNumber",
+      "address",
+      "occupation",
     ]);
   });
 

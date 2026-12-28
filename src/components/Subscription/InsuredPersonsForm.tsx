@@ -37,6 +37,8 @@ const EMPTY_PERSON: PersonValues = {
   phone: "",
   idDocumentNumber: "",
   taxId: "",
+  address: "",
+  occupation: "",
 };
 
 const FIELD_LABELS: Record<PersonField, string> = {
@@ -49,6 +51,8 @@ const FIELD_LABELS: Record<PersonField, string> = {
     : "Téléphone mobile",
   idDocumentNumber: "N° de CNI ou de passeport",
   taxId: "NIU (Numéro Identifiant Unique), facultatif",
+  address: "Adresse",
+  occupation: "Profession",
 };
 
 const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> = {
@@ -59,6 +63,8 @@ const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> =
   phone: { type: "tel", autoComplete: "tel" },
   idDocumentNumber: { type: "text", autoComplete: "off" },
   taxId: { type: "text", autoComplete: "off" },
+  address: { type: "text", autoComplete: "address-line1" },
+  occupation: { type: "text", autoComplete: "organization-title" },
 };
 
 const UNKNOWN_ERROR =

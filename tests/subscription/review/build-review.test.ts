@@ -16,6 +16,8 @@ const HOLDER = {
   phone: "+237690123456",
   idDocumentNumber: "123456789",
   taxId: "P0123456",
+  address: "Rue 12, Akwa, Douala",
+  occupation: "Commerçante",
 };
 
 const PARENT = {
@@ -27,6 +29,8 @@ const PARENT = {
   phone: null,
   idDocumentNumber: null,
   taxId: null,
+  address: null,
+  occupation: null,
 };
 
 function subscription(
@@ -87,6 +91,8 @@ describe("buildSubscriptionReview", () => {
       }),
       HEMLE,
     ],
+    ["no address", subscription({ persons: [{ ...HOLDER, address: null }, PARENT] }), HEMLE],
+    ["no occupation", subscription({ persons: [{ ...HOLDER, occupation: null }, PARENT] }), HEMLE],
     ["no policyholder phone", subscription({ persons: [{ ...HOLDER, phone: null }, PARENT] }), HEMLE],
   ])("refuses %s", (_label, data, product) => {
     expect(buildSubscriptionReview(data, product)).toEqual({

@@ -38,6 +38,7 @@ const READY: Extract<BuildReviewResult, { ok: true }> = {
         birthPlace: "Douala",
         phone: PHONE,
         idDocumentNumber: "AB12345",
+        taxId: "P0123456",
       },
     ],
     beneficiaries: [],

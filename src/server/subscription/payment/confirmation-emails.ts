@@ -1,3 +1,4 @@
+import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 
@@ -23,6 +24,8 @@ export interface Email {
   html?: string;
   attachments?: EmailAttachment[];
 }
+
+const NOT_GIVEN = "non renseigné";
 
 const LOGO_CID = "afrilife-logo";
 
@@ -144,18 +147,30 @@ export function buildStaffEmail(
         ["Prénom", policyholder.firstName],
         ["Nom", policyholder.lastName],
         ["Date de naissance", formatBirthDate(policyholder.birthDate)],
-        ["Téléphone", policyholder.phone ?? "non renseigné"],
-        ["Numéro de CNI ou de passeport", policyholder.idDocumentNumber ?? "non renseigné"],
-        ["Email", subscription.customerEmail ?? "non renseigné"],
+        ["Lieu de naissance", policyholder.birthPlace ?? NOT_GIVEN],
+        ["Téléphone", policyholder.phone ?? NOT_GIVEN],
+        ["Numéro de CNI ou de passeport", policyholder.idDocumentNumber ?? NOT_GIVEN],
+        ["NIU", policyholder.taxId ?? NOT_GIVEN],
+        ["Email", subscription.customerEmail ?? NOT_GIVEN],
       ]),
       "",
       "PERSONNES ASSURÉES",
       ...toText(
         receipt.persons.map((person): Row => [
           person.roleLabel,
-          `${person.fullName}, date de naissance ${formatBirthDate(person.birthDate)}`,
+          `${person.fullName}, date de naissance ${formatBirthDate(person.birthDate)}, lieu de naissance ${person.birthPlace ?? NOT_GIVEN}`,
         ]),
       ),
+      "",
+      "BÉNÉFICIAIRES EN CAS DE DÉCÈS",
+      ...(subscription.beneficiaries.length === 0
+        ? [`Aucun bénéficiaire désigné : ${DEFAULT_BENEFICIARIES}.`]
+        : toText(
+            subscription.beneficiaries.map((beneficiary): Row => [
+              `${beneficiary.fullName} (${beneficiary.relationship})`,
+              `${beneficiary.sharePercent} %`,
+            ]),
+          )),
       "",
       "PAIEMENT",
       ...toText([...paymentRows(receipt), ["Téléphone qui a payé", subscription.paymentPhone]]),

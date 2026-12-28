@@ -4,84 +4,84 @@ import {
   parseHemleFormuleId,
   parseHemleOptionId,
 } from "@/lib/hemle/calculate-hemle-quote";
-import { HEMLE_INSURANCE_DATA } from "@/lib/constants/hemle_insurance";
 
-import { describeSelection } from "../pricing/describe-selection";
 import { readField } from "../read-field";
 import type { ContractProposalConfig, ProposalContent } from "./types";
 
-/** Not in the product sheets yet: printed as such, never invented. */
-const NOT_PROVIDED = "À préciser";
-const TO_CONFIRM = "À confirmer lors de l'émission du contrat";
-
 function describe(selection: unknown): ProposalContent | null {
-  const characteristics = describeSelection("hemle", selection);
   const formuleId = parseHemleFormuleId(String(readField(selection, "formula")));
   const optionId = parseHemleOptionId(String(readField(selection, "option")));
-  if (!characteristics || !formuleId || !optionId) {
+  const withChild = readField(selection, "withChild");
+  if (!formuleId || !optionId || typeof withChild !== "boolean") {
     return null;
   }
-  const quote = calculateHemleQuote({
-    formuleId,
-    optionId,
-    avecEnfant: readField(selection, "withChild") === true,
-  });
+  const quote = calculateHemleQuote({ formuleId, optionId, avecEnfant: withChild });
   if (!quote) {
     return null;
   }
 
   const { breakdown, devise } = quote;
-  const covers = [
-    {
-      label: `Formule ${breakdown.formuleLabel}, option ${breakdown.optionLabel}`,
-      capital: breakdown.capital_garanti,
-      premium: breakdown.prime_annuelle,
-    },
-    ...(breakdown.enfant
-      ? [
-          {
-            label: breakdown.enfant.label,
-            capital: breakdown.enfant.capital_garanti,
-            premium: breakdown.enfant.prime_annuelle,
-          },
-        ]
-      : []),
-  ];
+  // The product sheet gives the capital of each insured person, not a total.
+  const capital = formatAutoAmount(breakdown.capital_garanti, devise);
+  const child = breakdown.enfant && {
+    ...breakdown.enfant,
+    capital: formatAutoAmount(breakdown.enfant.capital_garanti, devise),
+  };
   return {
-    characteristics,
-    guarantees: covers.map((cover) => ({
-      label: `Capital Frais Funéraires\n${cover.label}`,
-      capital: `${formatAutoAmount(cover.capital, devise)} par assuré`,
-      deductible: NOT_PROVIDED,
-      premium: cover.premium,
-    })),
-    premiumLines: covers.map((cover) => ({
-      label: cover.label,
-      amount: cover.premium,
-    })),
+    capitalByRole: {
+      POLICYHOLDER: capital,
+      SPOUSE: capital,
+      PARENT: capital,
+      ...(child && { CHILD: child.capital }),
+    },
+    guarantees: [
+      {
+        label: `Capital Frais Funéraires\nFormule ${breakdown.formuleLabel}, option ${breakdown.optionLabel}`,
+        capital: `${capital} par assuré`,
+        premium: breakdown.prime_annuelle,
+      },
+      ...(child
+        ? [
+            {
+              label: `Capital Frais Funéraires\n${child.label}`,
+              capital: `${child.capital} par assuré`,
+              premium: child.prime_annuelle,
+            },
+          ]
+        : []),
+    ],
   };
 }
 
 /**
- * PROVISIONAL contract proposal of Afri Hemlé.
- * The official model and the legal wording will be provided by the DCCM.
+ * Contract proposal of Afri Hemlé, on the official model of its "Conditions
+ * Particulières". An online subscription is direct: the "distributeur
+ * partenaire" of the model is left out.
  */
 export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "hemle-proposition-provisoire-1",
-  title: "Proposition de contrat - Conditions particulières",
-  sections: ["GENERAL", "INSURED", "PRODUCT", "GUARANTEES", "PREMIUM", "LEGAL"],
-  generalLines: [
-    { label: "Date d'effet", value: TO_CONFIRM },
-    { label: "Durée du contrat", value: TO_CONFIRM },
-    { label: "Périodicité de la prime", value: "Annuelle" },
+  version: "hemle-conditions-particulieres-1",
+  title: "Conditions Particulières — AFRI HEMLE — Prévoyance Décès",
+  reservation: "Proposition — sous réserve d'encaissement de la première prime",
+  sections: [
+    "SUBSCRIBER",
+    "INSURED",
+    "BENEFICIARIES",
+    "CONTRACT_LIFE",
+    "GUARANTEES",
+    "LEGAL",
   ],
-  description: HEMLE_INSURANCE_DATA.description,
+  contractLife: [
+    { label: "Date d'effet", value: "À confirmer lors de l'émission du contrat" },
+    { label: "Durée du contrat", value: "1 an" },
+    { label: "Renouvellement", value: "Par tacite reconduction" },
+    { label: "Délai de carence", value: "3 mois, sauf décès accidentel" },
+    { label: "Périodicité de la prime", value: "Annuelle, payable d'avance" },
+  ],
   legalNotices: [
-    "Ce document est une proposition établie à partir de vos déclarations. Il ne constitue pas le contrat d'assurance et ne vaut pas attestation d'assurance.",
-    "La proposition est faite sous réserve de l'acceptation du dossier par l'assureur et du paiement de la prime. Seul le contrat émis par l'assureur fait foi.",
-    "Les garanties s'exercent dans les conditions et limites prévues par les conditions générales du produit, dont vous devez prendre connaissance avant de signer.",
-    "Toute fausse déclaration peut entraîner la nullité du contrat.",
-    "Vos données personnelles sont utilisées par l'assureur pour la gestion de votre contrat.",
+    "Droit de renonciation : vous disposez d'un délai de 30 jours pour renoncer au contrat, dans les conditions prévues par le Code CIMA et les conditions générales.",
+    "Rachat et réduction : le contrat ne comporte ni valeur de rachat ni valeur de réduction (Code CIMA).",
+    "Exclusions : les exclusions applicables sont celles prévues par le Code CIMA et par les conditions générales du produit.",
+    "Ce document est une proposition établie à partir de vos déclarations. Seul le contrat émis par l'assureur fait foi.",
   ],
   describe,
 };

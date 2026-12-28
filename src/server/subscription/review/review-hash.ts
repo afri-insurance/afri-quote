@@ -27,6 +27,7 @@ export function computeReviewHash(
       person.birthPlace,
       person.phone,
       person.idDocumentNumber,
+      person.taxId,
     ]),
     beneficiaries: review.beneficiaries.map((beneficiary) => [
       beneficiary.fullName,

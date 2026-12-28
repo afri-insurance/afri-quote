@@ -15,6 +15,7 @@ const HOLDER = {
   birthPlace: "Douala",
   phone: "+237690123456",
   idDocumentNumber: "123456789",
+  taxId: "P0123456",
 };
 
 const PARENT = {
@@ -25,6 +26,7 @@ const PARENT = {
   birthPlace: "Douala",
   phone: null,
   idDocumentNumber: null,
+  taxId: null,
 };
 
 function subscription(
@@ -39,6 +41,7 @@ function subscription(
     // Saved in the "wrong" order on purpose: the review sorts them.
     persons: [PARENT, HOLDER],
     beneficiaries: [],
+    customerEmail: "client@example.com",
     ...overrides,
   };
 }

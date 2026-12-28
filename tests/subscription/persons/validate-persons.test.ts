@@ -51,13 +51,30 @@ describe("validatePersons", () => {
 
   it("ignores a phone or ID number given for another person", () => {
     const result = validate(
-      [POLICYHOLDER, { ...PARENT, phone: "690000000", idDocumentNumber: "ZZ99999" }],
+      [POLICYHOLDER, { ...PARENT, phone: "690000000", idDocumentNumber: "ZZ99999", taxId: "P0123456" }],
       ["POLICYHOLDER", "PARENT"],
     );
 
     expect(result.ok && result.persons[1]).toMatchObject({
       phone: null,
       idDocumentNumber: null,
+      taxId: null,
+    });
+  });
+
+  it.each([
+    [undefined, null],
+    ["", null],
+    ["p0123 456", "P0123456"],
+  ])("accepts the optional NIU %j", (taxId, saved) => {
+    const result = validate([{ ...POLICYHOLDER, taxId }], ["POLICYHOLDER"]);
+    expect(result.ok && result.persons[0].taxId).toBe(saved);
+  });
+
+  it("refuses an invalid NIU", () => {
+    expect(validate([{ ...POLICYHOLDER, taxId: "<b>" }], ["POLICYHOLDER"])).toEqual({
+      ok: false,
+      errors: [{ role: "POLICYHOLDER", field: "taxId", code: "INVALID_TAX_ID" }],
     });
   });
 

@@ -37,11 +37,11 @@ export interface GeneralTerms {
 
 /** Sections a contract proposal can print. */
 export type ProposalSection =
-  | "GENERAL"
+  | "SUBSCRIBER"
   | "INSURED"
-  | "PRODUCT"
+  | "BENEFICIARIES"
+  | "CONTRACT_LIFE"
   | "GUARANTEES"
-  | "PREMIUM"
   | "LEGAL";
 
 /** One row of the table of guarantees. Amounts in FCFA. */
@@ -49,28 +49,27 @@ export interface ProposalGuarantee {
   label: string;
   /** Text and not an amount: it can be "par assuré", for instance. */
   capital: string;
-  deductible: string;
   premium: number;
 }
 
 /** What depends on the choices of the customer. */
 export interface ProposalContent {
-  characteristics: SelectionLine[];
+  /** Capital of each insured person, ready to print. */
+  capitalByRole: Partial<Record<InsuredRole, string>>;
+  /** The sum of the premiums must be the premium of the subscription. */
   guarantees: ProposalGuarantee[];
-  /** Lines of the premium. Their sum must be the premium of the subscription. */
-  premiumLines: { label: string; amount: number }[];
 }
 
 export interface ContractProposalConfig {
   /** Saved with each signature: change it whenever the document changes. */
   version: string;
   title: string;
+  /** Printed under the title and on every page: this is not the contract yet. */
+  reservation: string;
   /** Sections printed, in this order. */
   sections: readonly ProposalSection[];
   /** Dates, duration...: what does not depend on the customer. */
-  generalLines: readonly SelectionLine[];
-  /** What the product is for, in one paragraph. */
-  description: string;
+  contractLife: readonly SelectionLine[];
   legalNotices: readonly string[];
   /** Returns null if the selection is unknown. */
   describe: (selection: unknown) => ProposalContent | null;

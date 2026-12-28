@@ -36,6 +36,7 @@ const EMPTY_PERSON: PersonValues = {
   birthPlace: "",
   phone: "",
   idDocumentNumber: "",
+  taxId: "",
 };
 
 const FIELD_LABELS: Record<PersonField, string> = {
@@ -47,6 +48,7 @@ const FIELD_LABELS: Record<PersonField, string> = {
     ? "Téléphone mobile (reçoit le code de signature)"
     : "Téléphone mobile",
   idDocumentNumber: "N° de CNI ou de passeport",
+  taxId: "NIU (Numéro Identifiant Unique), facultatif",
 };
 
 const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> = {
@@ -56,6 +58,7 @@ const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> =
   birthPlace: { type: "text", autoComplete: "off" },
   phone: { type: "tel", autoComplete: "tel" },
   idDocumentNumber: { type: "text", autoComplete: "off" },
+  taxId: { type: "text", autoComplete: "off" },
 };
 
 const UNKNOWN_ERROR =
@@ -192,7 +195,7 @@ export function InsuredPersonsForm({
                   onChange={(event) => setField(block.role, field, event.target.value)}
                   hint={(field === "birthDate" && block.ageHint) || undefined}
                   errorMessage={error && personErrorMessage(error.code)}
-                  required
+                  required={field !== "taxId"}
                 />
               );
             })}

@@ -35,6 +35,7 @@ const SUBSCRIPTION: SubscriptionPageData = {
       birthPlace: "Douala",
       phone: null,
       idDocumentNumber: null,
+      taxId: null,
     },
     {
       role: "POLICYHOLDER",
@@ -44,9 +45,11 @@ const SUBSCRIPTION: SubscriptionPageData = {
       birthPlace: "Douala",
       phone: "+237690000002",
       idDocumentNumber: "CNI123",
+      taxId: "P0123456",
     },
   ],
   beneficiaries: [],
+  customerEmail: "client@example.com",
 };
 // 00:30 the next day in Douala.
 const TODAY = new Date("2026-12-24T23:30:00Z");
@@ -68,26 +71,46 @@ afterEach(() => {
 describe("buildContractProposal", () => {
   it("prints the insured persons, the guarantees and the premium", () => {
     const proposal = proposalOf(build());
-    expect(proposal.general).toContainEqual({ label: "Date d'édition", value: "25/12/2026" });
-    expect(proposal.insured.map((person) => person.fullName)).toEqual([
-      "Éloïse Essai",
-      "Paul Essai",
+    expect(proposal.editedOn).toBe("25/12/2026");
+    expect(
+      proposal.insured.map((person) => [person.fullName, person.birth, plain(person.capital)]),
+    ).toEqual([
+      ["Essai Éloïse", "12/05/1990\nDouala", "1 000 000 FCFA"],
+      ["Essai Paul", "03/02/2010\nDouala", "500 000 FCFA"],
     ]);
     expect(
-      proposal.guarantees.map((row) => [plain(row.capital), row.deductible, plain(row.premium)]),
+      proposal.guarantees.map((row) => [plain(row.capital), plain(row.premium)]),
     ).toEqual([
-      ["1 000 000 FCFA par assuré", "À préciser", "9 000 FCFA"],
-      ["500 000 FCFA par assuré", "À préciser", "2 500 FCFA"],
-    ]);
-    expect(proposal.premiumLines.map((line) => plain(line.value))).toEqual([
-      "9 000 FCFA",
-      "2 500 FCFA",
+      ["1 000 000 FCFA par assuré", "9 000 FCFA"],
+      ["500 000 FCFA par assuré", "2 500 FCFA"],
     ]);
     expect(plain(proposal.total)).toBe("11 500 FCFA");
   });
 
   it("says that it is not the final contract", () => {
-    expect(proposalOf(build()).legalNotices.join(" ")).toContain("sous réserve");
+    expect(proposalOf(build()).reservation).toContain("sous réserve d'encaissement");
+  });
+
+  it("never invents what the customer did not give", () => {
+    const persons = SUBSCRIPTION.persons.map((person) => ({ ...person, taxId: null }));
+    const { subscriber } = proposalOf(build({ persons, customerEmail: null }));
+    expect(
+      subscriber.filter((line) => line.value === "À préciser").map((line) => line.label),
+    ).toEqual(["Adresse", "Email", "NIU", "Profession"]);
+  });
+
+  it("prints the beneficiaries, or the heirs set by law", () => {
+    expect(proposalOf(build()).beneficiaries.map((line) => line.value)).toEqual([
+      "les ayants droit prévus par la loi",
+    ]);
+    const beneficiaries = [
+      { fullName: "Marie Essai", relationship: "Mère", sharePercent: 60 },
+      { fullName: "Marc Essai", relationship: "Frère", sharePercent: 40 },
+    ];
+    expect(proposalOf(build({ beneficiaries })).beneficiaries).toEqual([
+      { label: "Marie Essai (Mère)", value: "60 %" },
+      { label: "Marc Essai (Frère)", value: "40 %" },
+    ]);
   });
 
   it("refuses lines that do not add up to the premium to pay", () => {
@@ -101,10 +124,10 @@ describe("buildContractProposal", () => {
   it("lets each product choose its sections, down to the PDF", async () => {
     const product = {
       ...HEMLE,
-      contractProposal: { ...HEMLE.contractProposal, sections: ["LEGAL", "PREMIUM"] as const },
+      contractProposal: { ...HEMLE.contractProposal, sections: ["LEGAL", "GUARANTEES"] as const },
     };
     const proposal = proposalOf(build({}, product));
-    expect(proposal.sections).toEqual(["LEGAL", "PREMIUM"]);
+    expect(proposal.sections).toEqual(["LEGAL", "GUARANTEES"]);
     const short = await renderContractProposal(proposal);
     const full = await renderContractProposal(proposalOf(build()));
     expect(short.length).toBeLessThan(full.length);
@@ -134,6 +157,7 @@ describe("contract proposal route", () => {
       birthDate: new Date(person.birthDate),
     })),
     beneficiaries: SUBSCRIPTION.beneficiaries,
+    user: { email: SUBSCRIPTION.customerEmail },
   });
 
   it("asks a visitor to sign in", async () => {

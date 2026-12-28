@@ -22,6 +22,7 @@ export interface ContractProposal {
   insured: { roleLabel: string; fullName: string; birth: string; capital: string }[];
   /** Never empty: the heirs set by law when the customer names nobody. */
   beneficiaries: SelectionLine[];
+  purpose: string;
   contractLife: readonly SelectionLine[];
   guarantees: { label: string; capital: string; premium: string }[];
   total: string;
@@ -109,6 +110,7 @@ export function buildContractProposal(
               label: `${beneficiary.fullName} (${beneficiary.relationship})`,
               value: `${beneficiary.sharePercent} %`,
             })),
+      purpose: config.purpose,
       contractLife: config.contractLife,
       guarantees: content.guarantees.map((guarantee) => ({
         ...guarantee,

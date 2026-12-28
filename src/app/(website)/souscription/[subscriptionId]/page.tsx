@@ -82,6 +82,7 @@ export default async function SubscriptionPage({
         firstName: person.firstName,
         lastName: person.lastName,
         birthDate: person.birthDate,
+        birthPlace: person.birthPlace ?? "",
         phone: person.phone ?? "",
         idDocumentNumber: person.idDocumentNumber ?? "",
       },
@@ -117,6 +118,10 @@ export default async function SubscriptionPage({
                 ageHint: ageHint(product?.ageRules[role]),
               }))}
               initialValues={initialValues}
+              initialBeneficiaries={subscription.beneficiaries.map((beneficiary) => ({
+                ...beneficiary,
+                sharePercent: String(beneficiary.sharePercent),
+              }))}
               alreadySaved={subscription.status === "DETAILS_COMPLETED"}
             />
           ) : (

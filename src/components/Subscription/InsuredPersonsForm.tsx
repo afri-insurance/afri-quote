@@ -3,8 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
 import { saveSubscriptionPersonsAction } from "@/actions/subscription.actions";
 import {
@@ -12,12 +10,16 @@ import {
   personErrorMessage,
   roleTitle,
 } from "@/lib/subscription/person-form-text";
+import type { BeneficiaryError } from "@/server/subscription/beneficiaries/validate-beneficiaries";
 import type {
   PersonError,
   PersonField,
 } from "@/server/subscription/persons/validate-persons";
 import type { InsuredRole } from "@/server/subscription/products/types";
 import { SMS_SIGNATURE_ENABLED } from "@/server/subscription/signature/sms-signature";
+
+import { BeneficiariesFields, type BeneficiaryValues } from "./BeneficiariesFields";
+import { FormField } from "./FormField";
 
 /** One block of the form: a person to fill in. */
 export interface PersonBlock {
@@ -31,6 +33,7 @@ const EMPTY_PERSON: PersonValues = {
   firstName: "",
   lastName: "",
   birthDate: "",
+  birthPlace: "",
   phone: "",
   idDocumentNumber: "",
 };
@@ -39,6 +42,7 @@ const FIELD_LABELS: Record<PersonField, string> = {
   firstName: "Prénom",
   lastName: "Nom",
   birthDate: "Date de naissance",
+  birthPlace: "Lieu de naissance",
   phone: SMS_SIGNATURE_ENABLED
     ? "Téléphone mobile (reçoit le code de signature)"
     : "Téléphone mobile",
@@ -49,6 +53,7 @@ const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> =
   firstName: { type: "text", autoComplete: "given-name" },
   lastName: { type: "text", autoComplete: "family-name" },
   birthDate: { type: "date", autoComplete: "bday" },
+  birthPlace: { type: "text", autoComplete: "off" },
   phone: { type: "tel", autoComplete: "tel" },
   idDocumentNumber: { type: "text", autoComplete: "off" },
 };
@@ -60,6 +65,7 @@ interface InsuredPersonsFormProps {
   subscriptionId: string;
   blocks: PersonBlock[];
   initialValues: Partial<Record<InsuredRole, Partial<PersonValues>>>;
+  initialBeneficiaries: BeneficiaryValues[];
   alreadySaved: boolean;
 }
 
@@ -68,6 +74,7 @@ export function InsuredPersonsForm({
   subscriptionId,
   blocks,
   initialValues,
+  initialBeneficiaries,
   alreadySaved,
 }: InsuredPersonsFormProps) {
   const router = useRouter();
@@ -80,7 +87,9 @@ export function InsuredPersonsForm({
       ]),
     ) as Record<InsuredRole, PersonValues>,
   );
+  const [beneficiaries, setBeneficiaries] = useState(initialBeneficiaries);
   const [errors, setErrors] = useState<PersonError[]>([]);
+  const [beneficiaryErrors, setBeneficiaryErrors] = useState<BeneficiaryError[]>([]);
   const [generalError, setGeneralError] = useState<string | null>(null);
 
   const setField = (role: InsuredRole, field: PersonField, value: string) => {
@@ -90,12 +99,21 @@ export function InsuredPersonsForm({
     }));
   };
 
+  const changeBeneficiaries = (lines: BeneficiaryValues[]) => {
+    // A line was added or removed: the errors no longer point to the right one.
+    if (lines.length !== beneficiaries.length) {
+      setBeneficiaryErrors([]);
+    }
+    setBeneficiaries(lines);
+  };
+
   const fieldError = (role: InsuredRole, field: PersonField) =>
     errors.find((error) => error.role === role && error.field === field);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors([]);
+    setBeneficiaryErrors([]);
     setGeneralError(null);
 
     startTransition(async () => {
@@ -104,15 +122,20 @@ export function InsuredPersonsForm({
           role: block.role,
           ...values[block.role],
         }));
-        const result = await saveSubscriptionPersonsAction(subscriptionId, persons);
+        const result = await saveSubscriptionPersonsAction(
+          subscriptionId,
+          persons,
+          beneficiaries,
+        );
 
-              if (result.ok) {
+        if (result.ok) {
           // Saved and checked by the server: go straight to the review step.
           router.push(`/souscription/${encodeURIComponent(subscriptionId)}/signature`);
           return;
         }
-        if (result.error === "INVALID_PERSONS") {
+        if (result.error === "INVALID_DETAILS") {
           setErrors(result.errors);
+          setBeneficiaryErrors(result.beneficiaryErrors);
           const personLevel = result.errors.find((error) => error.field === null);
           if (personLevel) {
             setGeneralError(personErrorMessage(personLevel.code));
@@ -158,33 +181,30 @@ export function InsuredPersonsForm({
             {fieldsForRole(block.role).map((field) => {
               const id = `${block.role}-${field}`;
               const error = fieldError(block.role, field);
-              const hint =
-                (error && personErrorMessage(error.code)) ??
-                (field === "birthDate" ? block.ageHint : null) ??
-                undefined;
               return (
-                <div key={field}>
-                  <Label htmlFor={id}>{FIELD_LABELS[field]}</Label>
-                  <Input
-                    id={id}
-                    name={id}
-                    type={FIELD_INPUT[field].type}
-                    autoComplete={FIELD_INPUT[field].autoComplete}
-                    value={values[block.role][field]}
-                    onChange={(event) =>
-                      setField(block.role, field, event.target.value)
-                    }
-                    error={Boolean(error)}
-                    hint={hint ?? undefined}
-                    aria-invalid={Boolean(error)}
-                    required
-                  />
-                </div>
+                <FormField
+                  key={field}
+                  id={id}
+                  label={FIELD_LABELS[field]}
+                  type={FIELD_INPUT[field].type}
+                  autoComplete={FIELD_INPUT[field].autoComplete}
+                  value={values[block.role][field]}
+                  onChange={(event) => setField(block.role, field, event.target.value)}
+                  hint={(field === "birthDate" && block.ageHint) || undefined}
+                  errorMessage={error && personErrorMessage(error.code)}
+                  required
+                />
               );
             })}
           </div>
         </fieldset>
       ))}
+
+      <BeneficiariesFields
+        values={beneficiaries}
+        errors={beneficiaryErrors}
+        onChange={changeBeneficiaries}
+      />
 
       {generalError && (
         <p role="alert" className="text-sm text-red-600">

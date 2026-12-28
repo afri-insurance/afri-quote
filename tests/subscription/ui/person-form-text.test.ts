@@ -16,6 +16,7 @@ const ALL_CODES: PersonErrorCode[] = [
   "DUPLICATE_PERSON",
   "INVALID_NAME",
   "INVALID_BIRTH_DATE",
+  "INVALID_BIRTH_PLACE",
   "AGE_OUT_OF_RANGE",
   "INVALID_PHONE",
   "INVALID_ID_DOCUMENT",
@@ -41,6 +42,11 @@ describe("person form texts", () => {
 
   it("asks phone and ID document from the policyholder only", () => {
     expect(fieldsForRole("POLICYHOLDER")).toContain("phone");
-    expect(fieldsForRole("PARENT")).toEqual(["firstName", "lastName", "birthDate"]);
+    expect(fieldsForRole("PARENT")).toEqual([
+      "firstName",
+      "lastName",
+      "birthDate",
+      "birthPlace",
+    ]);
   });
 });

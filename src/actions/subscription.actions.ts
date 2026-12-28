@@ -92,12 +92,13 @@ export async function startSubscriptionAction(
 
 /**
  * Server action called by the "insured persons" form.
- * Public endpoint: both parameters are unknown and checked on the server;
+ * Public endpoint: every parameter is unknown and checked on the server;
  * only the owner of the subscription can save, and only before signing.
  */
 export async function saveSubscriptionPersonsAction(
   subscriptionId: unknown,
   persons: unknown,
+  beneficiaries: unknown,
 ): Promise<SavePersonsResult> {
   return saveSubscriptionPersons(
     {
@@ -106,7 +107,7 @@ export async function saveSubscriptionPersonsAction(
       findSubscribableProduct: getSubscribableProduct,
       today: () => new Date(),
     },
-    { subscriptionId, persons },
+    { subscriptionId, persons, beneficiaries },
   );
 }
 

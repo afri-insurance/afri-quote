@@ -12,6 +12,7 @@ const HOLDER = {
   firstName: "Awa",
   lastName: "Mballa",
   birthDate: "1990-05-12",
+  birthPlace: "Douala",
   phone: "+237690123456",
   idDocumentNumber: "123456789",
 };
@@ -21,6 +22,7 @@ const PARENT = {
   firstName: "Marie",
   lastName: "Ngono",
   birthDate: "1960-02-01",
+  birthPlace: "Douala",
   phone: null,
   idDocumentNumber: null,
 };
@@ -36,6 +38,7 @@ function subscription(
     status: "DETAILS_COMPLETED",
     // Saved in the "wrong" order on purpose: the review sorts them.
     persons: [PARENT, HOLDER],
+    beneficiaries: [],
     ...overrides,
   };
 }
@@ -73,6 +76,14 @@ describe("buildSubscriptionReview", () => {
     ["an unknown role", subscription({ persons: [HOLDER, { ...PARENT, role: "COUSIN" }] }), HEMLE],
     ["a person missing", subscription({ persons: [HOLDER] }), HEMLE],
     ["a person not covered", subscription({ persons: [HOLDER, PARENT, { ...PARENT, role: "SPOUSE" }] }), HEMLE],
+    ["no birth place", subscription({ persons: [HOLDER, { ...PARENT, birthPlace: null }] }), HEMLE],
+    [
+      "shares that do not make 100 %",
+      subscription({
+        beneficiaries: [{ fullName: "Marie Ngono", relationship: "Mère", sharePercent: 60 }],
+      }),
+      HEMLE,
+    ],
     ["no policyholder phone", subscription({ persons: [{ ...HOLDER, phone: null }, PARENT] }), HEMLE],
   ])("refuses %s", (_label, data, product) => {
     expect(buildSubscriptionReview(data, product)).toEqual({

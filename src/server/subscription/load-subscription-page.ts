@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 
+import type { Beneficiary } from "./beneficiaries/validate-beneficiaries";
 import { statusCodeOf, type SubscriptionStatus } from "./statuses";
 
 /** A person already saved, in the format of the form's fields. */
@@ -11,6 +12,8 @@ export interface SavedPerson {
   lastName: string;
   /** "YYYY-MM-DD", the format of a date field. */
   birthDate: string;
+  /** Null if saved before it was asked. */
+  birthPlace: string | null;
   phone: string | null;
   idDocumentNumber: string | null;
 }
@@ -22,6 +25,7 @@ export interface SubscriptionPageData {
   premiumAmount: number;
   status: SubscriptionStatus;
   persons: SavedPerson[];
+  beneficiaries: Beneficiary[];
 }
 
 /**
@@ -49,9 +53,14 @@ export async function loadOwnedSubscription(
           firstName: true,
           lastName: true,
           birthDate: true,
+          birthPlace: true,
           phone: true,
           idDocumentNumber: true,
         },
+      },
+      beneficiaries: {
+        select: { fullName: true, relationship: true, sharePercent: true },
+        orderBy: { position: "asc" },
       },
     },
   });
@@ -68,5 +77,6 @@ export async function loadOwnedSubscription(
       ...person,
       birthDate: person.birthDate.toISOString().slice(0, 10),
     })),
+    beneficiaries: subscription.beneficiaries,
   };
 }

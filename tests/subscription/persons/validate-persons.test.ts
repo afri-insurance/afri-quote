@@ -14,6 +14,7 @@ const POLICYHOLDER = {
   firstName: "Aïcha",
   lastName: "Ngono",
   birthDate: "1986-03-12",
+  birthPlace: "Douala",
   phone: "6 90 12 34 56",
   idDocumentNumber: "ab123456",
 };
@@ -23,6 +24,7 @@ const PARENT = {
   firstName: "Mariam",
   lastName: "Ngono",
   birthDate: "1958-07-04",
+  birthPlace: "Douala",
 };
 
 function validate(rawPersons: unknown, requiredRoles: InsuredRole[]) {
@@ -117,12 +119,13 @@ describe("validatePersons", () => {
 
   it("collects every error of the form at once", () => {
     const result = validate(
-      [{ ...POLICYHOLDER, firstName: "<b>", phone: "12", idDocumentNumber: "" }],
+      [{ ...POLICYHOLDER, firstName: "<b>", birthPlace: " ", phone: "12", idDocumentNumber: "" }],
       ["POLICYHOLDER"],
     );
 
     expect(result.ok ? [] : result.errors.map((e) => e.field)).toEqual([
       "firstName",
+      "birthPlace",
       "phone",
       "idDocumentNumber",
     ]);

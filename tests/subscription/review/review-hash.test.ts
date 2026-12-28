@@ -15,10 +15,12 @@ const REVIEW: SubscriptionReview = {
       firstName: "Awa",
       lastName: "Mballa",
       birthDate: "1990-05-12",
+      birthPlace: "Douala",
       phone: "+237690123456",
       idDocumentNumber: "AB12345",
     },
   ],
+  beneficiaries: [{ fullName: "Marie Mballa", relationship: "Mère", sharePercent: 100 }],
   documents: { proposalVersion: "proposal-1", generalTermsVersion: "terms-1" },
   signaturePhoneMasked: "+237 6•• •• •• 56",
 };
@@ -33,6 +35,8 @@ describe("computeReviewHash", () => {
   it.each([
     ["the premium", { ...REVIEW, premiumAmount: 4501 }],
     ["a name", { ...REVIEW, persons: [{ ...REVIEW.persons[0], lastName: "Mbala" }] }],
+    ["the birth place", { ...REVIEW, persons: [{ ...REVIEW.persons[0], birthPlace: "Yaoundé" }] }],
+    ["a beneficiary", { ...REVIEW, beneficiaries: [] }],
     ["the ID number", { ...REVIEW, persons: [{ ...REVIEW.persons[0], idDocumentNumber: "AB12346" }] }],
     [
       "the contract proposal",

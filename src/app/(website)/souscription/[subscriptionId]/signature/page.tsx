@@ -9,6 +9,10 @@ import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
 import { ContractDocumentsSection } from "@/components/Subscription/ContractDocumentsSection";
 import { SignatureConsentForm } from "@/components/Subscription/SignatureConsentForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
+import {
+  BENEFICIARIES_TITLE,
+  DEFAULT_BENEFICIARIES,
+} from "@/lib/subscription/beneficiary-form-text";
 import { roleTitle } from "@/lib/subscription/person-form-text";
 import {
   SIGNATURE_CONSENTS,
@@ -113,7 +117,7 @@ export default async function SubscriptionSignaturePage({
                   <p className="font-semibold">{roleTitle(person.role)}</p>
                   <p>
                     {person.firstName} {person.lastName}, né(e) le{" "}
-                    {formatBirthDate(person.birthDate)}
+                    {formatBirthDate(person.birthDate)} à {person.birthPlace}
                   </p>
                   {person.phone && <p>Téléphone : {person.phone}</p>}
                   {person.idDocumentNumber && (
@@ -122,6 +126,32 @@ export default async function SubscriptionSignaturePage({
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-lg font-bold text-brand-secondary">{BENEFICIARIES_TITLE}</h2>
+              <Link href={detailsPage} className="text-sm font-semibold text-brand-primary underline">
+                Modifier
+              </Link>
+            </div>
+            {review.beneficiaries.length === 0 ? (
+              <p className="text-sm">
+                Aucun bénéficiaire désigné : {DEFAULT_BENEFICIARIES}.
+              </p>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {review.beneficiaries.map((beneficiary, index) => (
+                  <li key={index} className="flex justify-between gap-4 py-3 text-sm">
+                    <span>
+                      <span className="font-semibold">{beneficiary.fullName}</span> (
+                      {beneficiary.relationship})
+                    </span>
+                    <span className="font-semibold">{beneficiary.sharePercent} %</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <ContractDocumentsSection

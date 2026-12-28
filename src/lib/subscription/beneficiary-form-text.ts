@@ -1,0 +1,20 @@
+import type { BeneficiaryErrorCode } from "@/server/subscription/beneficiaries/validate-beneficiaries";
+
+export const BENEFICIARIES_TITLE = "Bénéficiaires (en cas de décès)";
+
+/** Who receives the death benefit when the customer names nobody. */
+export const DEFAULT_BENEFICIARIES = "les ayants droit prévus par la loi";
+
+/** Message shown to the customer for each error code. */
+const ERROR_MESSAGES: Record<BeneficiaryErrorCode, string> = {
+  INVALID_FORM: "Le formulaire n'est pas valide. Merci de recharger la page.",
+  INVALID_NAME:
+    "Lettres uniquement (accents, espaces, tirets et apostrophes acceptés).",
+  INVALID_RELATIONSHIP: "Merci d'indiquer le lien ou la qualité (ex. épouse, fils).",
+  INVALID_SHARE: "Nombre entier entre 1 et 100.",
+  SHARES_NOT_100: "La somme des parts doit faire 100 %.",
+};
+
+export function beneficiaryErrorMessage(code: BeneficiaryErrorCode): string {
+  return ERROR_MESSAGES[code];
+}

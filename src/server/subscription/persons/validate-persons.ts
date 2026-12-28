@@ -9,6 +9,7 @@ import {
   cleanCameroonMobile,
   cleanIdDocumentNumber,
   cleanName,
+  cleanText,
   parseBirthDate,
 } from "./field-rules";
 
@@ -21,6 +22,7 @@ export interface CleanPerson {
   firstName: string;
   lastName: string;
   birthDate: Date;
+  birthPlace: string;
   /** Policyholder only, otherwise null. */
   phone: string | null;
   /** Policyholder only, otherwise null. */
@@ -31,6 +33,7 @@ export type PersonField =
   | "firstName"
   | "lastName"
   | "birthDate"
+  | "birthPlace"
   | "phone"
   | "idDocumentNumber";
 
@@ -41,6 +44,7 @@ export type PersonErrorCode =
   | "DUPLICATE_PERSON"
   | "INVALID_NAME"
   | "INVALID_BIRTH_DATE"
+  | "INVALID_BIRTH_PLACE"
   | "AGE_OUT_OF_RANGE"
   | "INVALID_PHONE"
   | "INVALID_ID_DOCUMENT";
@@ -92,6 +96,11 @@ function checkPerson(
     }
   }
 
+  const birthPlace = cleanText(readField(raw, "birthPlace"));
+  if (birthPlace === null) {
+    errors.push({ role, field: "birthPlace", code: "INVALID_BIRTH_PLACE" });
+  }
+
   // Phone and ID document: policyholder only; ignored for anyone else.
   let phone: string | null = null;
   let idDocumentNumber: string | null = null;
@@ -106,11 +115,19 @@ function checkPerson(
     }
   }
 
-  if (errors.length > 0 || !firstName || !lastName || !birthDate) {
+  if (errors.length > 0 || !firstName || !lastName || !birthDate || !birthPlace) {
     return { person: null, errors };
   }
   return {
-    person: { role, firstName, lastName, birthDate, phone, idDocumentNumber },
+    person: {
+      role,
+      firstName,
+      lastName,
+      birthDate,
+      birthPlace,
+      phone,
+      idDocumentNumber,
+    },
     errors,
   };
 }

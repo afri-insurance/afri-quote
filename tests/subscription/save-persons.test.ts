@@ -15,9 +15,12 @@ const POLICYHOLDER = {
   firstName: "Aïcha",
   lastName: "Ngono",
   birthDate: "1986-03-12",
+  birthPlace: "Douala",
   phone: "690123456",
   idDocumentNumber: "AB123456",
 };
+
+const BENEFICIARY = { fullName: "Marie Ngono", relationship: "Mère", sharePercent: "100" };
 
 /** Subscription "sub-1" belongs to "owner"; the session user is chosen per test. */
 function createFake(options: {
@@ -59,6 +62,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
+      beneficiaries: [],
     });
 
     expect(result).toEqual({ ok: true, status: "DETAILS_COMPLETED" });
@@ -71,12 +75,25 @@ describe("saveSubscriptionPersons", () => {
     expect(fake.updates[0]?.persons[0]?.phone).toBe("+237690123456");
   });
 
+  it("saves the beneficiaries with the persons", async () => {
+    const fake = createFake({ signedInUserId: "owner" });
+
+    await saveSubscriptionPersons(fake.dependencies, {
+      subscriptionId: "sub-1",
+      persons: [POLICYHOLDER],
+      beneficiaries: [BENEFICIARY],
+    });
+
+    expect(fake.updates[0]?.beneficiaries).toEqual([{ ...BENEFICIARY, sharePercent: 100 }]);
+  });
+
   it("lets the owner correct the persons before signing", async () => {
     const fake = createFake({ signedInUserId: "owner", status: "DETAILS_COMPLETED" });
 
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
+      beneficiaries: [],
     });
 
     expect(result).toEqual({ ok: true, status: "DETAILS_COMPLETED" });
@@ -89,6 +106,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
+      beneficiaries: [],
     });
 
     expect(result).toEqual({ ok: false, error: "NOT_SIGNED_IN" });
@@ -101,6 +119,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
+      beneficiaries: [],
     });
 
     expect(result).toEqual({ ok: false, error: "NOT_FOUND" });
@@ -115,6 +134,7 @@ describe("saveSubscriptionPersons", () => {
       const result = await saveSubscriptionPersons(fake.dependencies, {
         subscriptionId,
         persons: [POLICYHOLDER],
+        beneficiaries: [],
       });
 
       expect(result).toEqual({ ok: false, error: "NOT_FOUND" });
@@ -129,6 +149,7 @@ describe("saveSubscriptionPersons", () => {
       const result = await saveSubscriptionPersons(fake.dependencies, {
         subscriptionId: "sub-1",
         persons: [POLICYHOLDER],
+        beneficiaries: [],
       });
 
       expect(result).toEqual({ ok: false, error: "NOT_EDITABLE" });
@@ -142,12 +163,14 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [{ ...POLICYHOLDER, birthDate: "1950-01-01" }],
+      beneficiaries: [{ ...BENEFICIARY, sharePercent: "90" }],
     });
 
     expect(result).toEqual({
       ok: false,
-      error: "INVALID_PERSONS",
+      error: "INVALID_DETAILS",
       errors: [{ role: "POLICYHOLDER", field: "birthDate", code: "AGE_OUT_OF_RANGE" }],
+      beneficiaryErrors: [{ index: null, field: null, code: "SHARES_NOT_100" }],
     });
     expect(fake.updates).toHaveLength(0);
   });
@@ -158,6 +181,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
+      beneficiaries: [],
     });
 
     expect(result).toEqual({ ok: false, error: "CONFLICT" });

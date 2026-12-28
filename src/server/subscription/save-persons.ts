@@ -1,3 +1,8 @@
+import {
+  validateBeneficiaries,
+  type Beneficiary,
+  type BeneficiaryError,
+} from "./beneficiaries/validate-beneficiaries";
 import { getRequiredRoles } from "./persons/required-roles";
 import {
   validatePersons,
@@ -23,11 +28,13 @@ export interface SubscriptionForPersons {
   status: SubscriptionStatus;
 }
 
-/** The persons to save and the status change that goes with them. */
+/** The persons and beneficiaries to save, and the status change that goes with them. */
 export interface PersonsUpdate {
   subscriptionId: string;
   userId: string;
   persons: CleanPerson[];
+  /** Empty when the customer names nobody. */
+  beneficiaries: Beneficiary[];
   from: SubscriptionStatus;
   to: SubscriptionStatus;
 }
@@ -43,7 +50,7 @@ export interface PersonsStore {
     userId: string,
   ): Promise<SubscriptionForPersons | null>;
   /**
-   * Replaces the persons and sets the status, in one transaction.
+   * Replaces the persons and beneficiaries and sets the status, in one transaction.
    * Returns false if the status is no longer `from`.
    */
   replacePersons(update: PersonsUpdate): Promise<boolean>;
@@ -67,15 +74,20 @@ export type SavePersonsResult =
         | "PRODUCT_UNAVAILABLE"
         | "CONFLICT";
     }
-  | { ok: false; error: "INVALID_PERSONS"; errors: PersonError[] };
+  | {
+      ok: false;
+      error: "INVALID_DETAILS";
+      errors: PersonError[];
+      beneficiaryErrors: BeneficiaryError[];
+    };
 
 /**
- * Saves the insured persons of a subscription and moves it to
+ * Saves the insured persons and beneficiaries of a subscription and moves it to
  * DETAILS_COMPLETED. Only the owner can do it, and only before signing.
  */
 export async function saveSubscriptionPersons(
   dependencies: SavePersonsDependencies,
-  input: { subscriptionId: unknown; persons: unknown },
+  input: { subscriptionId: unknown; persons: unknown; beneficiaries: unknown },
 ): Promise<SavePersonsResult> {
   const userId = await dependencies.getSignedInUserId();
   if (!userId) {
@@ -119,8 +131,14 @@ export async function saveSubscriptionPersons(
     ageRules: product.ageRules,
     today: dependencies.today(),
   });
-  if (!checked.ok) {
-    return { ok: false, error: "INVALID_PERSONS", errors: checked.errors };
+  const checkedBeneficiaries = validateBeneficiaries(input.beneficiaries);
+  if (!checked.ok || !checkedBeneficiaries.ok) {
+    return {
+      ok: false,
+      error: "INVALID_DETAILS",
+      errors: checked.ok ? [] : checked.errors,
+      beneficiaryErrors: checkedBeneficiaries.ok ? [] : checkedBeneficiaries.errors,
+    };
   }
 
   // First save: DRAFT -> DETAILS_COMPLETED. Later edits keep the status.
@@ -133,6 +151,7 @@ export async function saveSubscriptionPersons(
     subscriptionId,
     userId,
     persons: checked.persons,
+    beneficiaries: checkedBeneficiaries.beneficiaries,
     from: subscription.status,
     to,
   });

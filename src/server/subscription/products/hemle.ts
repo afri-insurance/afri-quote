@@ -1,3 +1,4 @@
+import { HEMLE_CONTRACT_PROPOSAL } from "./hemle-contract-proposal";
 import type { ProductConfig } from "./types";
 
 /**
@@ -16,12 +17,18 @@ export const HEMLE: ProductConfig = {
     CHILD: { min: 12, max: 25 },
   },
   maxChildren: 6,
-  generalTermsVersion: null,
+  // Provisional file: the official one will be provided by the DCCM.
+  generalTerms: {
+    version: "hemle-cg-provisoire-1",
+    url: "/documents/hemle/conditions-generales-provisoire-1.pdf",
+  },
+  contractProposal: HEMLE_CONTRACT_PROPOSAL,
   toConfirm: [
     "Maximum number of children (6 is a provisional value)",
     "Minimum age of spouse and parent (18 is a provisional value)",
     "Beneficiaries: maximum number, percentage shares, data to collect",
     "Contract start date",
-    "General terms to be provided",
+    "General terms: replace the provisional file by the official one",
+    "Contract proposal: official model, duration, deductible, legal notices",
   ],
 };

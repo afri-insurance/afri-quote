@@ -33,6 +33,8 @@ export interface SubscriptionReview {
   premiumAmount: number;
   /** Policyholder first, then spouse, parent and children. */
   persons: ReviewPerson[];
+  /** Versions of the documents the customer can read before signing. */
+  documents: { proposalVersion: string; generalTermsVersion: string };
   /** Phone that receives the signature code, last two digits only. */
   signaturePhoneMasked: string;
 }
@@ -124,6 +126,10 @@ export function buildSubscriptionReview(
       selection,
       premiumAmount: subscription.premiumAmount,
       persons,
+      documents: {
+        proposalVersion: product.contractProposal.version,
+        generalTermsVersion: product.generalTerms.version,
+      },
       signaturePhoneMasked,
     },
   };

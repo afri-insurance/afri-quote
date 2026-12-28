@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/auth";
 import { QuotePageLayout } from "@/components/Quote/layout/QuotePageLayout";
 import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
+import { ContractDocumentsSection } from "@/components/Subscription/ContractDocumentsSection";
 import { SignatureConsentForm } from "@/components/Subscription/SignatureConsentForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
 import { roleTitle } from "@/lib/subscription/person-form-text";
@@ -50,12 +51,13 @@ export default async function SubscriptionSignaturePage({
     notFound();
   }
 
-  const result = buildSubscriptionReview(subscription, getProduct(subscription.productId));
+  const product = getProduct(subscription.productId);
+  const result = buildSubscriptionReview(subscription, product);
   // Draft, already signed, paid...: the details page shows the right step.
   if (!result.ok && result.error === "NOT_READY") {
     redirect(detailsPage);
   }
-  if (!result.ok) {
+  if (!result.ok || !product) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -122,12 +124,18 @@ export default async function SubscriptionSignaturePage({
             </ul>
           </section>
 
-        <SignatureConsentForm
+          <ContractDocumentsSection
+            subscriptionId={review.subscriptionId}
+            generalTermsUrl={product.generalTerms.url}
+          />
+
+          <SignatureConsentForm
             subscriptionId={review.subscriptionId}
             consents={SIGNATURE_CONSENTS}
             phoneMasked={review.signaturePhoneMasked}
             reviewHash={computeReviewHash(review, SIGNATURE_CONSENTS_VERSION)}
-        />
+            generalTermsUrl={product.generalTerms.url}
+          />
         </div>
       </QuotePageLayout>
     </div>

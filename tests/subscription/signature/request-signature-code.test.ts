@@ -31,6 +31,7 @@ const READY: BuildReviewResult = {
         idDocumentNumber: "AB12345",
       },
     ],
+    documents: { proposalVersion: "proposal-1", generalTermsVersion: "terms-1" },
     signaturePhoneMasked: "+237 6•• •• •• 56",
   },
 };

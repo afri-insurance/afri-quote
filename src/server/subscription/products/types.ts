@@ -1,3 +1,5 @@
+import type { SelectionLine } from "../pricing/describe-selection";
+
 /**
  * Description of a product for online subscription.
  *
@@ -25,6 +27,55 @@ export interface AgeRange {
   max: number;
 }
 
+/** Never replace a published file: add a new one with a new version. */
+export interface GeneralTerms {
+  /** Saved with each signature: it tells which document was accepted. */
+  version: string;
+  /** Path of the PDF in the "public" folder. */
+  url: string;
+}
+
+/** Sections a contract proposal can print. */
+export type ProposalSection =
+  | "GENERAL"
+  | "INSURED"
+  | "PRODUCT"
+  | "GUARANTEES"
+  | "PREMIUM"
+  | "LEGAL";
+
+/** One row of the table of guarantees. Amounts in FCFA. */
+export interface ProposalGuarantee {
+  label: string;
+  /** Text and not an amount: it can be "par assuré", for instance. */
+  capital: string;
+  deductible: string;
+  premium: number;
+}
+
+/** What depends on the choices of the customer. */
+export interface ProposalContent {
+  characteristics: SelectionLine[];
+  guarantees: ProposalGuarantee[];
+  /** Lines of the premium. Their sum must be the premium of the subscription. */
+  premiumLines: { label: string; amount: number }[];
+}
+
+export interface ContractProposalConfig {
+  /** Saved with each signature: change it whenever the document changes. */
+  version: string;
+  title: string;
+  /** Sections printed, in this order. */
+  sections: readonly ProposalSection[];
+  /** Dates, duration...: what does not depend on the customer. */
+  generalLines: readonly SelectionLine[];
+  /** What the product is for, in one paragraph. */
+  description: string;
+  legalNotices: readonly string[];
+  /** Returns null if the selection is unknown. */
+  describe: (selection: unknown) => ProposalContent | null;
+}
+
 export interface ProductConfig {
   /** Technical identifier, lowercase, no spaces. */
   id: string;
@@ -40,8 +91,10 @@ export interface ProductConfig {
   ageRules: Partial<Record<InsuredRole, AgeRange>>;
   /** Maximum number of insured children (0 if the product has none). */
   maxChildren: number;
-  /** Version of the general terms in force, null if not provided yet. */
-  generalTermsVersion: string | null;
+  /** General terms the customer reads and accepts before signing. */
+  generalTerms: GeneralTerms;
+  /** Content and layout of the contract proposal (PDF read before signing). */
+  contractProposal: ContractProposalConfig;
   /** Points the DCCM must confirm before going live. */
   toConfirm: readonly string[];
 }

@@ -13,6 +13,7 @@ import {
   signatureCodeErrorMessage,
   signatureErrorMessage,
 } from "@/lib/subscription/signature-text";
+import { SMS_SIGNATURE_ENABLED } from "@/server/subscription/signature/sms-signature";
 
 interface SignatureConsentFormProps {
   subscriptionId: string;
@@ -21,6 +22,36 @@ interface SignatureConsentFormProps {
   phoneMasked: string;
   /** Fingerprint of the review shown on the page (see review-hash.ts). */
   reviewHash: string;
+  generalTermsUrl: string;
+}
+
+/** Text of a consent, with a link on the words that name the general terms. */
+function ConsentText({
+  consent,
+  generalTermsUrl,
+}: {
+  consent: SignatureConsent;
+  generalTermsUrl: string;
+}) {
+  const { text, generalTermsLink } = consent;
+  if (!generalTermsLink || !text.includes(generalTermsLink)) {
+    return <span>{text}</span>;
+  }
+  const [before, ...after] = text.split(generalTermsLink);
+  return (
+    <span>
+      {before}
+      <a
+        href={generalTermsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold text-brand-primary underline"
+      >
+        {generalTermsLink}
+      </a>
+      {after.join(generalTermsLink)}
+    </span>
+  );
 }
 
 const UNKNOWN_ERROR =
@@ -29,7 +60,7 @@ const REVIEW_CHANGED_MESSAGE =
   "Vos informations ont changé. Merci de les relire avant de signer.";
 
 /**
- * Consents, SMS code and signature.
+ * Consents and signature, with an SMS code only while SMS_SIGNATURE_ENABLED is on.
  * The server checks everything again: this form is only a convenience.
  */
 export function SignatureConsentForm({
@@ -37,6 +68,7 @@ export function SignatureConsentForm({
   consents,
   phoneMasked,
   reviewHash,
+  generalTermsUrl,
 }: SignatureConsentFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -88,8 +120,7 @@ export function SignatureConsentForm({
     });
   };
 
-  const handleSign = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSign = () => {
     setError(null);
     startTransition(async () => {
       try {
@@ -135,12 +166,18 @@ export function SignatureConsentForm({
               checked={accepted.has(consent.id)}
               onChange={(event) => toggle(consent.id, event.target.checked)}
             />
-            <span>{consent.text}</span>
+            <ConsentText consent={consent} generalTermsUrl={generalTermsUrl} />
           </label>
         ))}
       </div>
 
-      {codeValidMinutes === null ? (
+      {!SMS_SIGNATURE_ENABLED ? (
+        <p className="text-sm text-gray-600">
+          En cliquant sur « Signer ma demande », vous signez électroniquement votre
+          demande. La date, l&apos;heure et votre adresse IP sont enregistrées comme
+          preuve de votre signature.
+        </p>
+      ) : codeValidMinutes === null ? (
         <p className="text-sm text-gray-600">
           Pour signer, nous enverrons un code par SMS au {phoneMasked}.
         </p>
@@ -153,7 +190,14 @@ export function SignatureConsentForm({
             Un code vous a été envoyé par SMS au {phoneMasked}. Il est valable{" "}
             {codeValidMinutes} minutes.
           </p>
-          <form onSubmit={handleSign} noValidate className="space-y-3">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSign();
+            }}
+            noValidate
+            className="space-y-3"
+          >
             <label htmlFor="signature-code" className="block text-sm font-medium">
               Code reçu par SMS
             </label>
@@ -186,19 +230,31 @@ export function SignatureConsentForm({
         </p>
       )}
 
-      <Button
-        type="button"
-        variant={codeValidMinutes === null ? "primary" : "outline"}
-        onClick={handleRequestCode}
-        disabled={!allAccepted || isPending}
-        className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
-      >
-        {isPending && codeValidMinutes === null
-          ? "Envoi en cours…"
-          : codeValidMinutes === null
-            ? "Recevoir mon code de signature"
-            : "Renvoyer un code"}
-      </Button>
+      {SMS_SIGNATURE_ENABLED ? (
+        <Button
+          type="button"
+          variant={codeValidMinutes === null ? "primary" : "outline"}
+          onClick={handleRequestCode}
+          disabled={!allAccepted || isPending}
+          className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
+        >
+          {isPending && codeValidMinutes === null
+            ? "Envoi en cours…"
+            : codeValidMinutes === null
+              ? "Recevoir mon code de signature"
+              : "Renvoyer un code"}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="primary"
+          onClick={handleSign}
+          disabled={!allAccepted || isPending}
+          className="w-full rounded-lg px-6 py-3 font-semibold sm:w-auto"
+        >
+          {isPending ? "Veuillez patienter…" : "Signer ma demande"}
+        </Button>
+      )}
     </section>
   );
 }

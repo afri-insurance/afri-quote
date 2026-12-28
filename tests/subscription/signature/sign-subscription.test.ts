@@ -39,6 +39,7 @@ const READY: Extract<BuildReviewResult, { ok: true }> = {
         idDocumentNumber: "AB12345",
       },
     ],
+    documents: { proposalVersion: "proposal-1", generalTermsVersion: "terms-1" },
     signaturePhoneMasked: "+237 6•• •• •• 56",
   },
 };
@@ -62,6 +63,7 @@ function createFake(options: {
   review?: BuildReviewResult;
   challenge?: LatestChallenge | null;
   conflict?: boolean;
+  method?: "SMS" | "SIMPLE";
 } = {}) {
   const failedAttempts: string[] = [];
   const completed: CompletedSignature[] = [];
@@ -86,7 +88,11 @@ function createFake(options: {
         },
       },
       now: () => NOW,
-      secret: SECRET,
+      verification:
+        options.method === "SIMPLE"
+          ? ({ method: "SIMPLE" } as const)
+          : ({ method: "SMS", secret: SECRET } as const),
+      ipAddress: "102.244.1.2",
     },
   };
 }
@@ -109,8 +115,13 @@ describe("signSubscription", () => {
       {
         subscriptionId: "sub-1",
         userId: "owner",
+        method: "SMS",
         challengeId: "chal-1",
         phone: PHONE,
+        signerName: "Awa Mballa",
+        ipAddress: "102.244.1.2",
+        documentVersion: "proposal-1",
+        generalTermsVersion: "terms-1",
         consentsVersion: SIGNATURE_CONSENTS_VERSION,
         acceptedConsents: ALL_CONSENTS,
         contentHash: REVIEW_HASH,
@@ -188,7 +199,50 @@ describe("signSubscription", () => {
     expect(fake.completed).toHaveLength(0);
   });
 
+  it("never signs without a code while the SMS signature is on", async () => {
+    const fake = createFake();
+    expect(await sign(fake, { code: undefined })).toEqual({ ok: false, error: "INVALID_FORMAT" });
+    expect(fake.completed).toHaveLength(0);
+  });
+
   it("reports a conflict when the database refuses the signature", async () => {
     expect(await sign(createFake({ conflict: true }))).toEqual({ ok: false, error: "CONFLICT" });
+  });
+});
+
+describe("signSubscription with one click (SMS signature off)", () => {
+  const simple = (options = {}) => createFake({ method: "SIMPLE", challenge: null, ...options });
+
+  it("signs without a code and saves the same proof", async () => {
+    const fake = simple();
+    expect(await sign(fake, { code: undefined })).toEqual({ ok: true });
+    expect(fake.completed).toEqual([
+      {
+        subscriptionId: "sub-1",
+        userId: "owner",
+        method: "SIMPLE",
+        challengeId: null,
+        phone: PHONE,
+        signerName: "Awa Mballa",
+        ipAddress: "102.244.1.2",
+        documentVersion: "proposal-1",
+        generalTermsVersion: "terms-1",
+        consentsVersion: SIGNATURE_CONSENTS_VERSION,
+        acceptedConsents: ALL_CONSENTS,
+        contentHash: REVIEW_HASH,
+      },
+    ]);
+  });
+
+  it.each([
+    ["a visitor", { signedInUserId: null }, {}, "NOT_SIGNED_IN"],
+    ["someone else's subscription", {}, { subscriptionId: "sub-2" }, "NOT_FOUND"],
+    ["a missing consent", {}, { consents: ALL_CONSENTS.slice(1) }, "CONSENTS_REQUIRED"],
+    ["changed data", {}, { reviewHash: "0".repeat(64) }, "REVIEW_CHANGED"],
+    ["a second signature", { conflict: true }, {}, "CONFLICT"],
+  ])("still refuses %s", async (_label, options, input, error) => {
+    const fake = simple(options);
+    expect(await sign(fake, input)).toEqual({ ok: false, error });
+    expect(fake.completed).toHaveLength(0);
   });
 });

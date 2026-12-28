@@ -19,6 +19,7 @@ const REVIEW: SubscriptionReview = {
       idDocumentNumber: "AB12345",
     },
   ],
+  documents: { proposalVersion: "proposal-1", generalTermsVersion: "terms-1" },
   signaturePhoneMasked: "+237 6•• •• •• 56",
 };
 
@@ -33,6 +34,14 @@ describe("computeReviewHash", () => {
     ["the premium", { ...REVIEW, premiumAmount: 4501 }],
     ["a name", { ...REVIEW, persons: [{ ...REVIEW.persons[0], lastName: "Mbala" }] }],
     ["the ID number", { ...REVIEW, persons: [{ ...REVIEW.persons[0], idDocumentNumber: "AB12346" }] }],
+    [
+      "the contract proposal",
+      { ...REVIEW, documents: { ...REVIEW.documents, proposalVersion: "proposal-2" } },
+    ],
+    [
+      "the general terms",
+      { ...REVIEW, documents: { ...REVIEW.documents, generalTermsVersion: "terms-2" } },
+    ],
     ["the formula", { ...REVIEW, selection: [{ label: "Formule", value: "Couple" }] }],
   ])("changes when %s changes", (_label, changed) => {
     expect(computeReviewHash(changed, "v1")).not.toBe(computeReviewHash(REVIEW, "v1"));

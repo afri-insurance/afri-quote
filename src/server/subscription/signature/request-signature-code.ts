@@ -52,7 +52,8 @@ export type RequestSignatureCodeResult =
         | "NOT_READY"
         | "INVALID_DATA"
         | "CONSENTS_REQUIRED"
-        | "SMS_FAILED";
+        | "SMS_FAILED"
+        | "SMS_DISABLED";
     }
   | { ok: false; error: "TOO_MANY_REQUESTS"; retryAfterSeconds: number };
 

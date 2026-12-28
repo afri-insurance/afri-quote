@@ -17,6 +17,7 @@ import type {
   PersonField,
 } from "@/server/subscription/persons/validate-persons";
 import type { InsuredRole } from "@/server/subscription/products/types";
+import { SMS_SIGNATURE_ENABLED } from "@/server/subscription/signature/sms-signature";
 
 /** One block of the form: a person to fill in. */
 export interface PersonBlock {
@@ -38,7 +39,9 @@ const FIELD_LABELS: Record<PersonField, string> = {
   firstName: "Prénom",
   lastName: "Nom",
   birthDate: "Date de naissance",
-  phone: "Téléphone mobile (reçoit le code de signature)",
+  phone: SMS_SIGNATURE_ENABLED
+    ? "Téléphone mobile (reçoit le code de signature)"
+    : "Téléphone mobile",
   idDocumentNumber: "N° de CNI ou de passeport",
 };
 

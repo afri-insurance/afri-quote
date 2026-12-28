@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { GraduationCap } from "lucide-react";
 
-import Input from "@/components/form/input/InputField";
+import { EtudesQuoteRecapRow } from "@/components/EtudesQuote/layout/EtudesQuoteRecapRow";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
@@ -136,20 +136,21 @@ export function EtudesQuoteFormStep({
               placeholder="Choisir la durée"
             />
           </div>
+        </div>
 
+        <div className="rounded-lg border border-border bg-card p-4 text-sm">
           <div>
-            <Label htmlFor="etudes-rente">Rente annuelle</Label>
-            <Input
-              id="etudes-rente"
-              readOnly
-              className="cursor-not-allowed bg-gray-50!"
+            <EtudesQuoteRecapRow
+              label="Rente annuelle"
               value={formatAutoAmount(
                 ETUDES_INSURANCE_PRODUCT_DATA.rente_annuelle,
                 ETUDES_INSURANCE_PRODUCT_DATA.document_info.devise,
               )}
-              hint="Montant fixe pour ce produit."
             />
           </div>
+          <p className="mt-1.5 text-xs text-gray-500">
+            Montant fixe pour ce produit.
+          </p>
         </div>
       </QuoteFormSection>
 

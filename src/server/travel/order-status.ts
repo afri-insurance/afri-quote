@@ -2,7 +2,6 @@
  * Life of a travel insurance order.
  * Pure functions: no database, no network call.
  */
-
 export const TRAVEL_ORDER_STATUSES = [
   "PAYMENT_PENDING",
   "PAYMENT_FAILED",

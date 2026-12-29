@@ -20,7 +20,7 @@ export interface ContractProposal {
   subscriber: SelectionLine[];
   /** Policyholder first, then spouse, parent and children. */
   insured: { roleLabel: string; fullName: string; birth: string; capital: string }[];
-  /** Never empty: the heirs set by law when the customer names nobody. */
+  /** Then the heirs set by law, as in the official model. */
   beneficiaries: SelectionLine[];
   purpose: string;
   contractLife: readonly SelectionLine[];
@@ -101,13 +101,13 @@ export function buildContractProposal(
         birth: `${formatBirthDate(person.birthDate)}\n${person.birthPlace}`,
         capital: content.capitalByRole[person.role] ?? NOT_PROVIDED,
       })),
-      beneficiaries:
-        review.beneficiaries.length === 0
-          ? [{ label: "À défaut de désignation", value: DEFAULT_BENEFICIARIES }]
-          : review.beneficiaries.map((beneficiary) => ({
-              label: `${beneficiary.fullName} (${beneficiary.relationship})`,
-              value: `${beneficiary.sharePercent} %`,
-            })),
+      beneficiaries: [
+        ...review.beneficiaries.map((beneficiary) => ({
+          label: `${beneficiary.fullName} (${beneficiary.relationship})`,
+          value: `${beneficiary.sharePercent} %`,
+        })),
+        { label: "À défaut de bénéficiaire", value: DEFAULT_BENEFICIARIES },
+      ],
       purpose: config.purpose,
       contractLife: config.contractLife,
       guarantees: content.guarantees.map((guarantee) => ({

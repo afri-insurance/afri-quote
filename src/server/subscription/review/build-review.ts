@@ -44,7 +44,7 @@ export interface SubscriptionReview {
   premiumAmount: number;
   /** Policyholder first, then spouse, parent and children. */
   persons: ReviewPerson[];
-  /** Empty: the heirs set by law. */
+  /** At least one. */
   beneficiaries: Beneficiary[];
   /** Versions of the documents the customer can read before signing. */
   documents: { proposalVersion: string; generalTermsVersion: string };
@@ -122,6 +122,7 @@ export function buildSubscriptionReview(
     return INVALID_DATA;
   }
 
+  // None: saved before a beneficiary was required, the customer must name one.
   const { beneficiaries } = subscription;
   if (!sharesAreComplete(beneficiaries.map((line) => line.sharePercent))) {
     return INVALID_DATA;

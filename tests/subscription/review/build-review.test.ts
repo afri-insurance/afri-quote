@@ -44,7 +44,7 @@ function subscription(
     status: "DETAILS_COMPLETED",
     // Saved in the "wrong" order on purpose: the review sorts them.
     persons: [PARENT, HOLDER],
-    beneficiaries: [],
+    beneficiaries: [{ fullName: "Marie Ngono", relationship: "Mère", sharePercent: 100 }],
     customerEmail: "client@example.com",
     ...overrides,
   };
@@ -84,6 +84,7 @@ describe("buildSubscriptionReview", () => {
     ["a person missing", subscription({ persons: [HOLDER] }), HEMLE],
     ["a person not covered", subscription({ persons: [HOLDER, PARENT, { ...PARENT, role: "SPOUSE" }] }), HEMLE],
     ["no birth place", subscription({ persons: [HOLDER, { ...PARENT, birthPlace: null }] }), HEMLE],
+    ["no beneficiary", subscription({ beneficiaries: [] }), HEMLE],
     [
       "shares that do not make 100 %",
       subscription({

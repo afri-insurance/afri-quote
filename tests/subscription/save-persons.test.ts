@@ -64,7 +64,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
-      beneficiaries: [],
+      beneficiaries: [BENEFICIARY],
     });
 
     expect(result).toEqual({ ok: true, status: "DETAILS_COMPLETED" });
@@ -95,7 +95,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
-      beneficiaries: [],
+      beneficiaries: [BENEFICIARY],
     });
 
     expect(result).toEqual({ ok: true, status: "DETAILS_COMPLETED" });
@@ -108,7 +108,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
-      beneficiaries: [],
+      beneficiaries: [BENEFICIARY],
     });
 
     expect(result).toEqual({ ok: false, error: "NOT_SIGNED_IN" });
@@ -121,7 +121,7 @@ describe("saveSubscriptionPersons", () => {
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
-      beneficiaries: [],
+      beneficiaries: [BENEFICIARY],
     });
 
     expect(result).toEqual({ ok: false, error: "NOT_FOUND" });
@@ -136,7 +136,7 @@ describe("saveSubscriptionPersons", () => {
       const result = await saveSubscriptionPersons(fake.dependencies, {
         subscriptionId,
         persons: [POLICYHOLDER],
-        beneficiaries: [],
+        beneficiaries: [BENEFICIARY],
       });
 
       expect(result).toEqual({ ok: false, error: "NOT_FOUND" });
@@ -151,7 +151,7 @@ describe("saveSubscriptionPersons", () => {
       const result = await saveSubscriptionPersons(fake.dependencies, {
         subscriptionId: "sub-1",
         persons: [POLICYHOLDER],
-        beneficiaries: [],
+        beneficiaries: [BENEFICIARY],
       });
 
       expect(result).toEqual({ ok: false, error: "NOT_EDITABLE" });
@@ -177,13 +177,29 @@ describe("saveSubscriptionPersons", () => {
     expect(fake.updates).toHaveLength(0);
   });
 
+  it("refuses to save without a beneficiary", async () => {
+    const fake = createFake({ signedInUserId: "owner" });
+
+    const result = await saveSubscriptionPersons(fake.dependencies, {
+      subscriptionId: "sub-1",
+      persons: [POLICYHOLDER],
+      beneficiaries: [],
+    });
+
+    expect(result).toMatchObject({
+      error: "INVALID_DETAILS",
+      beneficiaryErrors: [{ code: "NO_BENEFICIARY" }],
+    });
+    expect(fake.updates).toHaveLength(0);
+  });
+
   it("reports a conflict when the status changed meanwhile", async () => {
     const fake = createFake({ signedInUserId: "owner", simulateConflict: true });
 
     const result = await saveSubscriptionPersons(fake.dependencies, {
       subscriptionId: "sub-1",
       persons: [POLICYHOLDER],
-      beneficiaries: [],
+      beneficiaries: [BENEFICIARY],
     });
 
     expect(result).toEqual({ ok: false, error: "CONFLICT" });

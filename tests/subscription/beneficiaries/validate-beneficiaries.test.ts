@@ -13,8 +13,15 @@ const SHARES_NOT_100 = {
 };
 
 describe("validateBeneficiaries", () => {
-  it("accepts no beneficiary: the heirs set by law apply", () => {
-    expect(validateBeneficiaries([])).toEqual({ ok: true, beneficiaries: [] });
+  it.each([
+    ["no line", []],
+    ["an empty line", [{ fullName: "", relationship: " ", sharePercent: "" }]],
+  ])("requires at least one beneficiary: %s", (_label, raw) => {
+    expect(validateBeneficiaries(raw)).toEqual({
+      ok: false,
+      errors: [{ index: null, field: null, code: "NO_BENEFICIARY" }],
+    });
+    expect(beneficiaryErrorMessage("NO_BENEFICIARY")).toContain("au moins un bénéficiaire");
   });
 
   it("accepts up to 3 beneficiaries and cleans the values", () => {

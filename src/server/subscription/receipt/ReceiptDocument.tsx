@@ -31,6 +31,9 @@ export function ReceiptDocument({ receipt, logo }: { receipt: Receipt; logo: Buf
           {receipt.selection.map((line) => (
             <PdfLine key={line.label} label={line.label} value={line.value} />
           ))}
+          {receipt.contractLines.map((line) => (
+            <PdfLine key={line.label} label={line.label} value={line.value} />
+          ))}
         </View>
 
         <View style={styles.section}>

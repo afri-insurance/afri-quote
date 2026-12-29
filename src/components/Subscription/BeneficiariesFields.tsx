@@ -2,7 +2,6 @@ import Button from "@/components/ui/button/Button";
 import {
   BENEFICIARIES_TITLE,
   beneficiaryErrorMessage,
-  DEFAULT_BENEFICIARIES,
 } from "@/lib/subscription/beneficiary-form-text";
 import {
   MAX_BENEFICIARIES,
@@ -16,16 +15,16 @@ import { FormField } from "./FormField";
 /** What the customer types, before any check. */
 export type BeneficiaryValues = Record<BeneficiaryField, string>;
 
-const EMPTY_BENEFICIARY: BeneficiaryValues = {
+export const EMPTY_BENEFICIARY: BeneficiaryValues = {
   fullName: "",
   relationship: "",
   sharePercent: "",
 };
 
-const FIELDS: { field: BeneficiaryField; label: string; placeholder?: string }[] = [
-  { field: "fullName", label: "Nom et prénoms" },
-  { field: "relationship", label: "Lien ou qualité", placeholder: "Ex. épouse, fils" },
-  { field: "sharePercent", label: "Part (%)" },
+const FIELDS: { field: BeneficiaryField; label: string; placeholder: string }[] = [
+  { field: "fullName", label: "Nom et prénoms", placeholder: "Nom et prénoms" },
+  { field: "relationship", label: "Lien ou qualité", placeholder: "Ex. épouse, fils, frère" },
+  { field: "sharePercent", label: "Part (%)", placeholder: "Ex. 50" },
 ];
 
 interface BeneficiariesFieldsProps {
@@ -34,7 +33,7 @@ interface BeneficiariesFieldsProps {
   onChange: (values: BeneficiaryValues[]) => void;
 }
 
-/** Optional section of the "Vos informations" form. */
+/** Section of the "Vos informations" form. */
 export function BeneficiariesFields({ values, errors, onChange }: BeneficiariesFieldsProps) {
   const total = values.reduce((sum, line) => sum + (parseShare(line.sharePercent) ?? 0), 0);
   const formError = errors.find((error) => error.index === null);
@@ -48,22 +47,25 @@ export function BeneficiariesFields({ values, errors, onChange }: BeneficiariesF
         {BENEFICIARIES_TITLE}
       </legend>
       <p className="text-sm text-gray-600">
-        Facultatif, {MAX_BENEFICIARIES} personnes au maximum. Si vous ne désignez
-        personne, les bénéficiaires sont {DEFAULT_BENEFICIARIES}.
+        Désignez au moins une personne, {MAX_BENEFICIARIES} au maximum. La somme des parts
+        doit faire 100 %.
       </p>
 
       {values.map((line, index) => (
         <div key={index} className="space-y-3 border-t border-gray-100 pt-4">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm font-semibold">Bénéficiaire {index + 1}</p>
-            <button
-              type="button"
-              onClick={() => onChange(values.filter((_, i) => i !== index))}
-              aria-label={`Retirer le bénéficiaire ${index + 1}`}
-              className="text-sm font-semibold text-brand-primary underline"
-            >
-              Retirer
-            </button>
+            {/* At least one beneficiary is required. */}
+            {values.length > 1 && (
+              <button
+                type="button"
+                onClick={() => onChange(values.filter((_, i) => i !== index))}
+                aria-label={`Retirer le bénéficiaire ${index + 1}`}
+                className="text-sm font-semibold text-brand-primary underline"
+              >
+                Retirer
+              </button>
+            )}
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {FIELDS.map(({ field, label, placeholder }) => {

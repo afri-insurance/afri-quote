@@ -18,7 +18,11 @@ import type {
 import type { InsuredRole } from "@/server/subscription/products/types";
 import { SMS_SIGNATURE_ENABLED } from "@/server/subscription/signature/sms-signature";
 
-import { BeneficiariesFields, type BeneficiaryValues } from "./BeneficiariesFields";
+import {
+  BeneficiariesFields,
+  EMPTY_BENEFICIARY,
+  type BeneficiaryValues,
+} from "./BeneficiariesFields";
 import { FormField } from "./FormField";
 
 /** One block of the form: a person to fill in. */
@@ -55,16 +59,36 @@ const FIELD_LABELS: Record<PersonField, string> = {
   occupation: "Profession",
 };
 
-const FIELD_INPUT: Record<PersonField, { type: string; autoComplete: string }> = {
-  firstName: { type: "text", autoComplete: "given-name" },
-  lastName: { type: "text", autoComplete: "family-name" },
+const FIELD_INPUT: Record<
+  PersonField,
+  { type: string; autoComplete: string; placeholder?: string }
+> = {
+  firstName: { type: "text", autoComplete: "given-name", placeholder: "Ex. Marie" },
+  lastName: { type: "text", autoComplete: "family-name", placeholder: "Ex. Ngono" },
+  // The browser shows its own date format.
   birthDate: { type: "date", autoComplete: "bday" },
-  birthPlace: { type: "text", autoComplete: "off" },
-  phone: { type: "tel", autoComplete: "tel" },
-  idDocumentNumber: { type: "text", autoComplete: "off" },
-  taxId: { type: "text", autoComplete: "off" },
-  address: { type: "text", autoComplete: "address-line1" },
-  occupation: { type: "text", autoComplete: "organization-title" },
+  birthPlace: { type: "text", autoComplete: "off", placeholder: "Ex. Douala" },
+  phone: { type: "tel", autoComplete: "tel", placeholder: "+237 6XX XX XX XX" },
+  idDocumentNumber: {
+    type: "text",
+    autoComplete: "off",
+    placeholder: "Numéro de votre CNI ou passeport",
+  },
+  taxId: {
+    type: "text",
+    autoComplete: "off",
+    placeholder: "Numéro Identifiant Unique (facultatif)",
+  },
+  address: {
+    type: "text",
+    autoComplete: "address-line1",
+    placeholder: "Ex. quartier, ville",
+  },
+  occupation: {
+    type: "text",
+    autoComplete: "organization-title",
+    placeholder: "Ex. enseignant, commerçant",
+  },
 };
 
 const UNKNOWN_ERROR =
@@ -96,7 +120,9 @@ export function InsuredPersonsForm({
       ]),
     ) as Record<InsuredRole, PersonValues>,
   );
-  const [beneficiaries, setBeneficiaries] = useState(initialBeneficiaries);
+  const [beneficiaries, setBeneficiaries] = useState(
+    initialBeneficiaries.length > 0 ? initialBeneficiaries : [EMPTY_BENEFICIARY],
+  );
   const [errors, setErrors] = useState<PersonError[]>([]);
   const [beneficiaryErrors, setBeneficiaryErrors] = useState<BeneficiaryError[]>([]);
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -195,8 +221,7 @@ export function InsuredPersonsForm({
                   key={field}
                   id={id}
                   label={FIELD_LABELS[field]}
-                  type={FIELD_INPUT[field].type}
-                  autoComplete={FIELD_INPUT[field].autoComplete}
+                  {...FIELD_INPUT[field]}
                   value={values[block.role][field]}
                   onChange={(event) => setField(block.role, field, event.target.value)}
                   hint={(field === "birthDate" && block.ageHint) || undefined}

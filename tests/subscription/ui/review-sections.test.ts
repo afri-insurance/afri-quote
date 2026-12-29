@@ -50,7 +50,7 @@ describe("PersonsReview", () => {
 });
 
 describe("BeneficiariesReview", () => {
-  it("shows each beneficiary with the share, or the heirs set by law", () => {
+  it("shows each beneficiary with the share", () => {
     const render = (beneficiaries: Parameters<typeof BeneficiariesReview>[0]["beneficiaries"]) =>
       renderToStaticMarkup(
         createElement(BeneficiariesReview, { beneficiaries, editHref: "/edit" }),
@@ -59,6 +59,5 @@ describe("BeneficiariesReview", () => {
     expect(html).toContain("Marie Essai");
     expect(html).toContain("Mère");
     expect(html).toContain("100 %");
-    expect(render([])).toContain("ayants droit prévus par la loi");
   });
 });

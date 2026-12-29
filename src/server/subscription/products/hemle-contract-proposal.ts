@@ -9,6 +9,7 @@ import { readField } from "../read-field";
 import type { ContractProposalConfig, ProposalContent } from "./types";
 
 const COVER = "Décès toutes causes et IAD";
+const WAITING_PERIOD_MONTHS = 3;
 
 function describe(selection: unknown): ProposalContent | null {
   const formuleId = parseHemleFormuleId(String(readField(selection, "formula")));
@@ -61,7 +62,7 @@ function describe(selection: unknown): ProposalContent | null {
  * partenaire" of the model is left out.
  */
 export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "hemle-conditions-particulieres-3",
+  version: "hemle-conditions-particulieres-4",
   title: "Conditions Particulières — AFRI HEMLE — Prévoyance Décès",
   reservation: "Proposition — sous réserve d'encaissement de la première prime",
   sections: [
@@ -75,17 +76,18 @@ export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
   ],
   purpose:
     'Le présent contrat AFRI HEMLE a pour objet, en cas de décès toutes causes d\'un assuré couvert pendant la période de garantie, le versement au(x) bénéficiaire(s) d\'un capital forfaitaire dit "Capital Frais Funéraires", fixé par la formule et l\'option souscrites.',
+  waitingPeriodMonths: WAITING_PERIOD_MONTHS,
   contractLife: [
-    { label: "Date d'effet", value: "À confirmer lors de l'émission du contrat" },
+    { label: "Date d'effet", value: "À la date du paiement" },
     { label: "Durée du contrat", value: "1 an" },
     { label: "Renouvellement", value: "Par tacite reconduction" },
-    { label: "Délai de carence", value: "3 mois, sauf décès accidentel" },
+    { label: "Délai de carence", value: `${WAITING_PERIOD_MONTHS} mois, sauf décès accidentel` },
     { label: "Périodicité de la prime", value: "Annuelle, payable d'avance" },
   ],
   legalNotices: [
     "Le capital forfaitaire est versé intégralement au(x) bénéficiaire(s), quel que soit le montant réel des frais funéraires engagés.",
     "Les garanties cessent notamment en cas de non-paiement de la cotisation, de résiliation, au décès de l'assuré, et au plus tard à la fin de l'année civile où l'assuré atteint 65 ans.",
-    "Droit de renonciation : vous disposez d'un délai de 30 jours pour renoncer au contrat, dans les conditions prévues par le Code CIMA et les conditions générales.",
+    "Droit de renonciation : vous disposez d'un délai de 30 jours à compter du premier versement pour renoncer au contrat, dans les conditions prévues par le Code CIMA et les conditions générales.",
     "Rachat et réduction : le contrat ne comporte ni valeur de rachat ni valeur de réduction (Code CIMA).",
     "Exclusions : les exclusions applicables sont celles prévues par le Code CIMA et par les conditions générales du produit.",
     "Ce document est une proposition établie à partir de vos déclarations. Seul le contrat émis par l'assureur fait foi.",

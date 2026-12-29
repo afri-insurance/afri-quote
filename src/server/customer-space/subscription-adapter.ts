@@ -37,10 +37,6 @@ const paidActions = (href: string): ContractAction[] => [
   { label: "Télécharger le reçu", href: `${href}/recu`, isDownload: true },
 ];
 
-const payAction = (href: string): ContractAction[] => [
-  { label: "Payer", href: `${href}/paiement` },
-];
-
 /** A cancelled subscription is in neither section. */
 const STATUS_VIEWS: Record<Exclude<SubscriptionStatus, "CANCELLED">, StatusView> = {
   DRAFT: {
@@ -53,12 +49,16 @@ const STATUS_VIEWS: Record<Exclude<SubscriptionStatus, "CANCELLED">, StatusView>
     label: "À finaliser",
     actions: (href) => [{ label: "Finaliser", href: `${href}/signature` }],
   },
-  SIGNED: { section: "TO_FINISH", label: "À payer", actions: payAction },
+  SIGNED: {
+    section: "TO_FINISH",
+    label: "À payer",
+    actions: (href) => [{ label: "Payer", href: `${href}/paiement` }],
+  },
   // The payment page follows the payment and never starts a second one.
   PAYMENT_PENDING: {
     section: "TO_FINISH",
     label: "Paiement en attente",
-    actions: payAction,
+    actions: (href) => [{ label: "Suivre mon paiement", href: `${href}/paiement` }],
   },
   // Paid, but the staff still has to issue the contract (see CONTRACT_NOTICE).
   PAID: {

@@ -225,7 +225,7 @@ export function InsuredPersonsForm({
                   value={values[block.role][field]}
                   onChange={(event) => setField(block.role, field, event.target.value)}
                   hint={(field === "birthDate" && block.ageHint) || undefined}
-                  errorMessage={error && personErrorMessage(error.code)}
+                  errorMessage={error && personErrorMessage(error.code, block.ageHint)}
                   required={field !== "taxId"}
                 />
               );

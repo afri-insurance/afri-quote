@@ -25,7 +25,7 @@ const PARENT = {
   role: "PARENT",
   firstName: "Mariam",
   lastName: "Ngono",
-  birthDate: "1958-07-04",
+  birthDate: "1964-07-04",
   birthPlace: "Douala",
 };
 
@@ -129,9 +129,9 @@ describe("validatePersons", () => {
   });
 
   it.each([
-    ["policyholder aged 65", "POLICYHOLDER", "1961-12-14"],
+    ["policyholder aged 66", "POLICYHOLDER", "1960-12-15"],
     ["policyholder aged 16", "POLICYHOLDER", "2009-12-16"],
-    ["parent aged 71", "PARENT", "1955-12-14"],
+    ["parent aged 66", "PARENT", "1960-12-15"],
   ])("refuses a %s", (_label, role, birthDate) => {
     const persons =
       role === "POLICYHOLDER"
@@ -144,11 +144,11 @@ describe("validatePersons", () => {
     });
   });
 
-  it("accepts the age limits themselves (64 and 70)", () => {
+  it("accepts the age limit itself, until the day before the 66th birthday", () => {
     const result = validate(
       [
-        { ...POLICYHOLDER, birthDate: "1962-12-15" },
-        { ...PARENT, birthDate: "1956-12-15" },
+        { ...POLICYHOLDER, birthDate: "1960-12-16" },
+        { ...PARENT, birthDate: "1960-12-16" },
       ],
       ["POLICYHOLDER", "PARENT"],
     );

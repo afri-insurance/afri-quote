@@ -27,14 +27,6 @@ export interface AgeRange {
   max: number;
 }
 
-/** Never replace a published file: add a new one with a new version. */
-export interface GeneralTerms {
-  /** Saved with each signature: it tells which document was accepted. */
-  version: string;
-  /** Path of the PDF in the "public" folder. */
-  url: string;
-}
-
 /** Sections a contract proposal can print. */
 export type ProposalSection =
   | "SUBSCRIBER"
@@ -95,8 +87,13 @@ export interface ProductConfig {
   ageRules: Partial<Record<InsuredRole, AgeRange>>;
   /** Maximum number of insured children (0 if the product has none). */
   maxChildren: number;
-  /** General terms the customer reads and accepts before signing. */
-  generalTerms: GeneralTerms;
+  /**
+   * General terms the customer reads and accepts before signing: the name of
+   * the PDF in "documents/general-terms", without its extension.
+   * Saved with each signature. Never replace or delete a published file: add a
+   * new one with a new version.
+   */
+  generalTermsVersion: string;
   /** Content and layout of the contract proposal (PDF read before signing). */
   contractProposal: ContractProposalConfig;
   /** Points the DCCM must confirm before going live. */

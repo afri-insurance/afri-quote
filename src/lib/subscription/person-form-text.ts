@@ -25,7 +25,7 @@ const ERROR_MESSAGES: Record<PersonErrorCode, string> = {
     "Lettres uniquement (accents, espaces, tirets et apostrophes acceptés).",
   INVALID_BIRTH_DATE: "Date de naissance invalide.",
   INVALID_BIRTH_PLACE: "Merci d'indiquer le lieu de naissance (ex. Douala).",
-  AGE_OUT_OF_RANGE: "L'âge n'est pas couvert par ce produit.",
+  AGE_OUT_OF_RANGE: "Âge non accepté à la souscription.",
   INVALID_PHONE: "Numéro mobile camerounais attendu (ex. 6 90 12 34 56).",
   INVALID_ID_DOCUMENT:
     "Numéro de CNI ou de passeport invalide (lettres et chiffres).",
@@ -38,11 +38,16 @@ export function roleTitle(role: InsuredRole): string {
   return ROLE_TITLES[role];
 }
 
-export function personErrorMessage(code: PersonErrorCode): string {
-  return ERROR_MESSAGES[code];
+/** `ageHint`: ages accepted for this person, added to the message about the age. */
+export function personErrorMessage(
+  code: PersonErrorCode,
+  ageHint: string | null = null,
+): string {
+  const message = ERROR_MESSAGES[code];
+  return code === "AGE_OUT_OF_RANGE" && ageHint ? `${message} ${ageHint}.` : message;
 }
 
-/** Hint under the birth date, e.g. "Entre 18 et 64 ans". */
+/** Hint under the birth date, e.g. "Entre 18 et 65 ans". */
 export function ageHint(range: AgeRange | undefined): string | null {
   return range ? `Entre ${range.min} et ${range.max} ans` : null;
 }

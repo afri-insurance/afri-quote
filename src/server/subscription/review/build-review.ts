@@ -153,7 +153,7 @@ export function buildSubscriptionReview(
       beneficiaries,
       documents: {
         proposalVersion: product.contractProposal.version,
-        generalTermsVersion: product.generalTerms.version,
+        generalTermsVersion: product.generalTermsVersion,
       },
       signaturePhoneMasked,
     },

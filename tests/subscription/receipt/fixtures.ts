@@ -39,4 +39,5 @@ export const PAID_SUBSCRIPTION: PaidSubscription = {
     },
   ],
   beneficiaries: [{ fullName: "Marie Essai", relationship: "Mère", sharePercent: 100 }],
+  generalTermsVersion: "hemle-cg-provisoire-1",
 };

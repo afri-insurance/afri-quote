@@ -13,11 +13,12 @@ describe("product configurations", () => {
     expect(hemle?.company).toBe("AFRILIFE");
   });
 
-  it("uses the ages from the Hemlé sales sheet", () => {
+  it("accepts 65 at most for every adult (general terms, article 5)", () => {
     const rules = getProduct("hemle")?.ageRules;
 
-    expect(rules?.POLICYHOLDER).toEqual({ min: 18, max: 64 });
-    expect(rules?.PARENT?.max).toBe(70);
+    expect(rules?.POLICYHOLDER).toEqual({ min: 18, max: 65 });
+    expect(rules?.SPOUSE).toEqual({ min: 18, max: 65 });
+    expect(rules?.PARENT).toEqual({ min: 18, max: 65 });
     expect(rules?.CHILD).toEqual({ min: 12, max: 25 });
   });
 

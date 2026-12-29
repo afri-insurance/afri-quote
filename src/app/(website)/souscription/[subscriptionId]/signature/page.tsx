@@ -6,22 +6,18 @@ import { notFound, redirect } from "next/navigation";
 import { authOptions } from "@/auth";
 import { QuotePageLayout } from "@/components/Quote/layout/QuotePageLayout";
 import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
+import {
+  BeneficiariesReview,
+  PersonsReview,
+} from "@/components/Subscription/ReviewSections";
 import { ContractDocumentsSection } from "@/components/Subscription/ContractDocumentsSection";
 import { SignatureConsentForm } from "@/components/Subscription/SignatureConsentForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
 import {
-  BENEFICIARIES_TITLE,
-  DEFAULT_BENEFICIARIES,
-} from "@/lib/subscription/beneficiary-form-text";
-import { roleTitle } from "@/lib/subscription/person-form-text";
-import {
   SIGNATURE_CONSENTS,
   SIGNATURE_CONSENTS_VERSION,
 } from "@/lib/subscription/signature-consents";
-import {
-  formatBirthDate,
-  SUBSCRIPTION_STEP_LABELS,
-} from "@/lib/subscription/subscription-display";
+import { SUBSCRIPTION_STEP_LABELS } from "@/lib/subscription/subscription-display";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getProduct } from "@/server/subscription/products";
 import { buildSubscriptionReview } from "@/server/subscription/review/build-review";
@@ -104,58 +100,11 @@ export default async function SubscriptionSignaturePage({
             </p>
           </div>
 
-          <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-bold text-brand-secondary">Personnes assurées</h2>
-              <Link href={detailsPage} className="text-sm font-semibold text-brand-primary underline">
-                Modifier
-              </Link>
-            </div>
-            <ul className="divide-y divide-gray-100">
-              {review.persons.map((person, index) => (
-                <li key={`${person.role}-${index}`} className="space-y-1 py-3 text-sm">
-                  <p className="font-semibold">{roleTitle(person.role)}</p>
-                  <p>
-                    {person.firstName} {person.lastName}, né(e) le{" "}
-                    {formatBirthDate(person.birthDate)} à {person.birthPlace}
-                  </p>
-                  {person.phone && <p>Téléphone : {person.phone}</p>}
-                  {person.idDocumentNumber && (
-                    <p>N° de CNI ou de passeport : {person.idDocumentNumber}</p>
-                  )}
-                  {person.taxId && <p>NIU : {person.taxId}</p>}
-                  {person.address && <p>Adresse : {person.address}</p>}
-                  {person.occupation && <p>Profession : {person.occupation}</p>}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-bold text-brand-secondary">{BENEFICIARIES_TITLE}</h2>
-              <Link href={detailsPage} className="text-sm font-semibold text-brand-primary underline">
-                Modifier
-              </Link>
-            </div>
-            {review.beneficiaries.length === 0 ? (
-              <p className="text-sm">
-                Aucun bénéficiaire désigné : {DEFAULT_BENEFICIARIES}.
-              </p>
-            ) : (
-              <ul className="divide-y divide-gray-100">
-                {review.beneficiaries.map((beneficiary, index) => (
-                  <li key={index} className="flex justify-between gap-4 py-3 text-sm">
-                    <span>
-                      <span className="font-semibold">{beneficiary.fullName}</span> (
-                      {beneficiary.relationship})
-                    </span>
-                    <span className="font-semibold">{beneficiary.sharePercent} %</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PersonsReview persons={review.persons} editHref={detailsPage} />
+          <BeneficiariesReview
+            beneficiaries={review.beneficiaries}
+            editHref={detailsPage}
+          />
 
           <ContractDocumentsSection
             subscriptionId={review.subscriptionId}

@@ -10,7 +10,7 @@ export const HEMLE: ProductConfig = {
   id: "hemle",
   name: "Afri Hemlé",
   company: "AFRILIFE",
-  onlineSubscriptionEnabled: false,
+  onlineSubscriptionEnabled: true,
   ageRules: {
     POLICYHOLDER: { min: 18, max: 65 },
     SPOUSE: { min: 18, max: 65 },

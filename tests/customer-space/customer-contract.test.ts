@@ -67,7 +67,12 @@ describe("subscriptionsToContracts", () => {
     ["DRAFT", "À finaliser", "Finaliser", "/souscription/sub1"],
     ["DETAILS_COMPLETED", "À finaliser", "Finaliser", "/souscription/sub1/signature"],
     ["SIGNED", "À payer", "Payer", "/souscription/sub1/paiement"],
-    ["PAYMENT_PENDING", "Paiement en attente", "Payer", "/souscription/sub1/paiement"],
+    [
+      "PAYMENT_PENDING",
+      "Paiement en attente",
+      "Suivre mon paiement",
+      "/souscription/sub1/paiement",
+    ],
   ])("shows %s to finish, with one button only", (status, statusLabel, label, href) => {
     expect(show({ status })).toMatchObject({
       section: "TO_FINISH",

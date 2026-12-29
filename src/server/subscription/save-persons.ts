@@ -33,7 +33,7 @@ export interface PersonsUpdate {
   subscriptionId: string;
   userId: string;
   persons: CleanPerson[];
-  /** Empty when the customer names nobody. */
+  /** At least one. */
   beneficiaries: Beneficiary[];
   from: SubscriptionStatus;
   to: SubscriptionStatus;

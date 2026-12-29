@@ -17,6 +17,7 @@ export type BeneficiaryField = keyof Beneficiary;
 
 export type BeneficiaryErrorCode =
   | "INVALID_FORM"
+  | "NO_BENEFICIARY"
   | "INVALID_NAME"
   | "INVALID_RELATIONSHIP"
   | "INVALID_SHARE"
@@ -40,15 +41,26 @@ export function parseShare(value: unknown): number | null {
   return share >= 1 && share <= 100 ? share : null;
 }
 
-/** No beneficiary at all is valid: the heirs set by law apply. */
 export function sharesAreComplete(shares: readonly number[]): boolean {
-  return shares.length === 0 || shares.reduce((sum, share) => sum + share, 0) === 100;
+  return shares.reduce((sum, share) => sum + share, 0) === 100;
 }
 
-/** Checks the beneficiaries received from the browser, all errors at once. */
+/** A line of the form left empty. */
+function isBlank(line: unknown): boolean {
+  return ["fullName", "relationship", "sharePercent"].every((field) => {
+    const value = readField(line, field);
+    return value === undefined || (typeof value === "string" && value.trim() === "");
+  });
+}
+
+/** Checks the beneficiaries (at least one) received from the browser, all errors at once. */
 export function validateBeneficiaries(raw: unknown): ValidateBeneficiariesResult {
   if (!Array.isArray(raw) || raw.length > MAX_BENEFICIARIES) {
     return { ok: false, errors: [{ index: null, field: null, code: "INVALID_FORM" }] };
+  }
+
+  if (raw.every(isBlank)) {
+    return { ok: false, errors: [{ index: null, field: null, code: "NO_BENEFICIARY" }] };
   }
 
   const errors: BeneficiaryError[] = [];

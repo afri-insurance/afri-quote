@@ -3,10 +3,7 @@ import Link from "next/link";
 
 import AvatarText from "@/components/ui/avatar/AvatarText";
 import Badge from "@/components/ui/badge/Badge";
-import {
-  BENEFICIARIES_TITLE,
-  DEFAULT_BENEFICIARIES,
-} from "@/lib/subscription/beneficiary-form-text";
+import { BENEFICIARIES_TITLE } from "@/lib/subscription/beneficiary-form-text";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 import type { Beneficiary } from "@/server/subscription/beneficiaries/validate-beneficiaries";
 import { ROLE_LABELS } from "@/server/subscription/receipt/build-receipt";
@@ -112,25 +109,21 @@ export function BeneficiariesReview({
 }) {
   return (
     <ReviewSection title={BENEFICIARIES_TITLE} editHref={editHref}>
-      {beneficiaries.length === 0 ? (
-        <p>Aucun bénéficiaire désigné : {DEFAULT_BENEFICIARIES}.</p>
-      ) : (
-        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 px-4">
-          {beneficiaries.map((beneficiary, index) => (
-            <li key={index} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0 wrap-anywhere">
-                <p className="text-base font-bold">{beneficiary.fullName}</p>
-                <p className="text-gray-600">{beneficiary.relationship}</p>
-              </div>
-              <span className="shrink-0">
-                <Badge color="light">
-                  <span className={VALUE_STYLE}>{beneficiary.sharePercent} %</span>
-                </Badge>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 px-4">
+        {beneficiaries.map((beneficiary, index) => (
+          <li key={index} className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0 wrap-anywhere">
+              <p className="text-base font-bold">{beneficiary.fullName}</p>
+              <p className="text-gray-600">{beneficiary.relationship}</p>
+            </div>
+            <span className="shrink-0">
+              <Badge color="light">
+                <span className={VALUE_STYLE}>{beneficiary.sharePercent} %</span>
+              </Badge>
+            </span>
+          </li>
+        ))}
+      </ul>
     </ReviewSection>
   );
 }

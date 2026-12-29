@@ -71,6 +71,8 @@ export interface ContractProposalConfig {
   sections: readonly ProposalSection[];
   /** What the contract is for, in one paragraph. */
   purpose: string;
+  /** Counted from the day of the payment. */
+  waitingPeriodMonths: number;
   /** Dates, duration...: what does not depend on the customer. */
   contractLife: readonly SelectionLine[];
   legalNotices: readonly string[];

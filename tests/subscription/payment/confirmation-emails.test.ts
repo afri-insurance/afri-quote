@@ -74,6 +74,8 @@ describe("staff email", () => {
     expect(subject).toBe("[CONTRAT À ÉTABLIR] Afri Hemlé - souscription sub-1");
     for (const detail of [
       "CNI123",
+      "Date d'effet : 25/12/2026",
+      "Fin du délai de carence : 25/03/2027",
       "NIU : P0123456",
       "Adresse : Rue 12, Akwa, Douala",
       "Profession : Commerçante",

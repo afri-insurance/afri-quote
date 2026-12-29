@@ -35,6 +35,10 @@ describe("buildReceipt", () => {
       ["Assuré principal", "Éloïse Essai"],
       ["Enfant", "Paul Essai"],
     ]);
+    expect(receipt.contractLines).toEqual([
+      { label: "Date d'effet", value: "25/12/2026" },
+      { label: "Fin du délai de carence", value: "25/03/2027" },
+    ]);
   });
 
   it("names MTN payments and accepts a missing Smobilpay reference", () => {

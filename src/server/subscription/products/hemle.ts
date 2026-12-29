@@ -26,7 +26,6 @@ export const HEMLE: ProductConfig = {
   toConfirm: [
     "Maximum number of children (6 is a provisional value)",
     "Minimum age of spouse and parent (18 is a provisional value)",
-    "Contract start date",
     "General terms: replace the provisional file by the official one",
     "Contract proposal: wording of the legal notices",
   ],

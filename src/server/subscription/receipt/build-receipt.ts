@@ -4,6 +4,7 @@ import type { Beneficiary } from "../beneficiaries/validate-beneficiaries";
 import { describeSelection, type SelectionLine } from "../pricing/describe-selection";
 import { getProduct } from "../products";
 import { INSURED_ROLES } from "../products/types";
+import { contractDates } from "./contract-dates";
 
 /** A subscription that is paid, as saved in the database. */
 export interface PaidSubscription {
@@ -53,6 +54,8 @@ export interface Receipt {
   selection: SelectionLine[];
   /** Policyholder first, then spouse, parent and children. */
   persons: (PaidPerson & { roleLabel: string; fullName: string })[];
+  /** Start of the contract and end of the waiting period. */
+  contractLines: SelectionLine[];
   amount: string;
   paymentMethod: string;
   ptn: string;
@@ -91,13 +94,22 @@ export function buildReceipt(subscription: PaidSubscription): Receipt {
   if (!policyholder) {
     throw new Error("The subscription has no policyholder.");
   }
+  const product = getProduct(subscription.productId);
+  const dates =
+    product && contractDates(subscription.paidAt, product.contractProposal.waitingPeriodMonths);
   return {
     reference: subscription.subscriptionId,
     date: formatPaidAt(subscription.paidAt),
     policyholder,
-    productName: getProduct(subscription.productId)?.name ?? subscription.productId,
+    productName: product?.name ?? subscription.productId,
     selection: describeSelection(subscription.productId, subscription.selection) ?? [],
     persons,
+    contractLines: dates
+      ? [
+          { label: "Date d'effet", value: dates.effectiveDate },
+          { label: "Fin du délai de carence", value: dates.waitingPeriodEnd },
+        ]
+      : [],
     amount: formatAutoAmount(subscription.amount, "FCFA"),
     paymentMethod: subscription.channel === "om" ? "Orange Money" : "MTN Mobile Money",
     ptn: subscription.ptn ?? "non communiquée",

@@ -52,7 +52,7 @@ const SUBSCRIPTION: SubscriptionPageData = {
       occupation: "Commerçante",
     },
   ],
-  beneficiaries: [],
+  beneficiaries: [{ fullName: "Rose Essai", relationship: "Mère", sharePercent: 100 }],
   customerEmail: "client@example.com",
 };
 // 00:30 the next day in Douala.
@@ -99,6 +99,17 @@ describe("buildContractProposal", () => {
     expect(proposalOf(build()).reservation).toContain("sous réserve d'encaissement");
   });
 
+  it("starts on the day of the payment, which also opens the right to withdraw", () => {
+    const proposal = proposalOf(build());
+    expect(proposal.contractLife).toContainEqual({
+      label: "Date d'effet",
+      value: "À la date du paiement",
+    });
+    expect(proposal.legalNotices.join(" ")).toContain(
+      "30 jours à compter du premier versement",
+    );
+  });
+
   it("never invents what the customer did not give", () => {
     const persons = SUBSCRIPTION.persons.map((person) => ({ ...person, taxId: null }));
     const { subscriber } = proposalOf(build({ persons, customerEmail: null }));
@@ -109,10 +120,7 @@ describe("buildContractProposal", () => {
     expect(subscriber).toContainEqual({ label: "Profession", value: "Commerçante" });
   });
 
-  it("prints the beneficiaries, or the heirs set by law", () => {
-    expect(proposalOf(build()).beneficiaries.map((line) => line.value)).toEqual([
-      "les ayants droit prévus par la loi",
-    ]);
+  it("prints the beneficiaries, then the heirs set by law", () => {
     const beneficiaries = [
       { fullName: "Marie Essai", relationship: "Mère", sharePercent: 60 },
       { fullName: "Marc Essai", relationship: "Frère", sharePercent: 40 },
@@ -120,6 +128,7 @@ describe("buildContractProposal", () => {
     expect(proposalOf(build({ beneficiaries })).beneficiaries).toEqual([
       { label: "Marie Essai (Mère)", value: "60 %" },
       { label: "Marc Essai (Frère)", value: "40 %" },
+      { label: "À défaut de bénéficiaire", value: "les ayants droit prévus par la loi" },
     ]);
   });
 

@@ -140,7 +140,10 @@ export function buildStaffEmail(
       "Une souscription en ligne est payée. Le contrat est promis au client sous 48 heures.",
       "",
       "SOUSCRIPTION",
-      ...toText(subscriptionRows(receipt)),
+      ...toText([
+        ...subscriptionRows(receipt),
+        ...receipt.contractLines.map((line): Row => [line.label, line.value]),
+      ]),
       "",
       "SOUSCRIPTEUR",
       ...toText([

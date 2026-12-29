@@ -53,7 +53,7 @@ const QUOTE_HERO_BY_PRODUCT: Record<QuoteHeroProductId, QuoteHeroContent> = {
   etudes: {
     title: "Protégez l'avenir scolaire de vos enfants en quelques clics",
     description:
-      "Choisissez la rente éducation adaptée à vos besoins et obtenez votre devis instantanément.",
+      "Garantissez une rente éducation à votre enfant et obtenez votre devis instantanément.",
   },
   helep: {
     title: "Protégez vos membres de tontine en quelques clics",

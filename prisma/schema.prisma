@@ -55,9 +55,11 @@ model User {
   isGuest      Boolean @default(true)
   passwordHash String? @db.VarChar(255)
 
-  accounts Account[]
-  sessions Session[]
-  policies Policy[]
+  accounts      Account[]
+  sessions      Session[]
+  policies      Policy[]
+  subscriptions Subscription[]
+  signatures    SubscriptionSignature[]
 }
 
 model VerificationToken {
@@ -91,6 +93,202 @@ model Policy {
   createdAt    DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model SubscriptionStatus {
+  id        Int    @id
+  code      String @unique @db.VarChar(40)
+  label     String @db.VarChar(120)
+  sortOrder Int
+
+  subscriptions Subscription[]
+  historyFrom   SubscriptionStatusHistory[] @relation("HistoryFromStatus")
+  historyTo     SubscriptionStatusHistory[] @relation("HistoryToStatus")
+}
+
+/// An online subscription to a product.
+/// premiumAmount is always computed by the server, never sent by the browser.
+model Subscription {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  userId         String   @db.VarChar(191)
+  productId      String   @db.VarChar(40)
+  /// What the customer selected (formula, option...), used to recompute the price.
+  quoteSelection Json
+  /// Annual premium in FCFA (XAF has no decimals).
+  premiumAmount  Int
+  /// 1 = DRAFT (see SubscriptionStatus).
+  statusId       Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user          User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status        SubscriptionStatus          @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  statusHistory SubscriptionStatusHistory[]
+  persons       SubscriptionPerson[]
+  beneficiaries SubscriptionBeneficiary[]
+  signatureChallenges SignatureChallenge[]
+  signature     SubscriptionSignature?
+  payments      SubscriptionPayment[]
+  @@index([userId])
+  @@index([statusId])
+}
+
+/// Audit trail: one row per status change of a subscription.
+/// Append-only: a database trigger refuses any UPDATE or DELETE.
+model SubscriptionStatusHistory {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId String   @db.VarChar(191)
+  /// null when the subscription is created.
+  fromStatusId   Int?
+  toStatusId     Int
+  /// Why the status changed (e.g. payment reference). Never personal data.
+  reason         String?  @db.VarChar(255)
+  changedAt      DateTime @default(now())
+
+  subscription Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  fromStatus   SubscriptionStatus? @relation("HistoryFromStatus", fields: [fromStatusId], references: [id], onDelete: Restrict)
+  toStatus     SubscriptionStatus  @relation("HistoryToStatus", fields: [toStatusId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+}
+
+/// A person insured by a subscription (policyholder, spouse, parent, child).
+/// Personal data: never logged, only what the contract needs.
+model SubscriptionPerson {
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId   String   @db.VarChar(191)
+  /// POLICYHOLDER, SPOUSE, PARENT or CHILD (checked by the database).
+  role             String   @db.VarChar(20)
+  firstName        String   @db.VarChar(100)
+  lastName         String   @db.VarChar(100)
+  birthDate        DateTime @db.Date
+  /// Required by the website; null for persons saved before it was asked.
+  birthPlace       String?  @db.VarChar(100)
+  /// Policyholder only (used for the SMS signature code).
+  phone            String?  @db.VarChar(20)
+  /// Policyholder only (national ID card or passport number).
+  idDocumentNumber String?  @db.VarChar(50)
+  /// Policyholder only, optional: NIU (taxpayer number).
+  taxId            String?  @db.VarChar(50)
+  /// Policyholder only: required by the website, null if saved before it was asked.
+  address          String?  @db.VarChar(200)
+  /// Policyholder only: required by the website, null if saved before it was asked.
+  occupation       String?  @db.VarChar(100)
+  createdAt        DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
+}
+
+/// Who receives the death benefit. None saved: the heirs set by law.
+/// Personal data: never logged, only what the contract needs.
+model SubscriptionBeneficiary {
+  id             String   @id @default(cuid()) @db.VarChar(191)
+  subscriptionId String   @db.VarChar(191)
+  /// Order chosen by the customer, 1 to 3 (checked by the database).
+  position       Int
+  fullName       String   @db.VarChar(100)
+  /// Link with the insured person, typed by the customer.
+  relationship   String   @db.VarChar(100)
+  /// Whole percent, 1 to 100. The server checks that the total is 100.
+  sharePercent   Int
+  createdAt      DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, position])
+}
+
+/// A signature code sent by SMS ("Vérifiez et signez" step).
+/// Only a keyed hash of the code is stored, never the code itself.
+model SignatureChallenge {
+  id             String    @id @db.VarChar(191)
+  subscriptionId String    @db.VarChar(191)
+  /// HMAC-SHA256 of the code: 64 hex characters (checked by the database).
+  codeHash       String    @db.Char(64)
+  /// Phone the code was sent to (evidence of the signature).
+  phone          String    @db.VarChar(20)
+  expiresAt      DateTime
+  /// Wrong codes typed, 5 at most (checked by the database).
+  attempts       Int       @default(0)
+  /// Set when the code is used to sign: a code works only once.
+  consumedAt     DateTime?
+  /// Also the time the SMS was sent (used to limit sends).
+  createdAt      DateTime  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  signature    SubscriptionSignature?
+
+  @@index([subscriptionId, createdAt])
+}
+/// Proof that a customer signed a subscription with an SMS code.
+/// Append-only: a database trigger refuses any UPDATE or DELETE.
+model SubscriptionSignature {
+  id               String   @id @default(cuid()) @db.VarChar(191)
+  /// One signature per subscription.
+  subscriptionId   String   @unique @db.VarChar(191)
+  /// "SMS" (code received by SMS) or "SIMPLE" (one click).
+  method           String   @default("SMS") @db.VarChar(20)
+  /// The SMS code used to sign: a code signs only once. Null for a simple signature.
+  challengeId      String?  @unique @db.VarChar(191)
+  /// Account that signed (null for the first signatures, saved before this column).
+  signedByUserId   String?  @db.VarChar(191)
+  /// First and last name of the policyholder when signing.
+  signerName       String?  @db.VarChar(201)
+  /// IP address the signature came from, null if unknown.
+  ipAddress        String?  @db.VarChar(45)
+  /// Version of the contract proposal shown before signing.
+  documentVersion  String?  @db.VarChar(80)
+  /// Version of the general terms shown before signing.
+  generalTermsVersion String? @db.VarChar(80)
+  /// Phone of the policyholder (received the code of an SMS signature).
+  phone            String   @db.VarChar(20)
+  /// Version of the consent texts accepted (see signature-consents.ts).
+  consentsVersion  String   @db.VarChar(40)
+  /// Ids of the consents accepted.
+  acceptedConsents Json
+  /// SHA-256 fingerprint of what was signed (see review-hash.ts).
+  contentHash      String   @db.Char(64)
+  signedAt         DateTime @default(now())
+
+  subscription Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  challenge    SignatureChallenge? @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+  signedBy     User?               @relation(fields: [signedByUserId], references: [id], onDelete: Restrict)
+}
+/// A payment attempt (Orange Money / MTN through Smobilpay).
+/// Never deleted; amount, channel, phone and subscription never change
+/// (database trigger). Partial unique indexes in the migration allow one
+/// open and one successful payment per subscription.
+model SubscriptionPayment {
+  /// Our reference, sent to Smobilpay as "trid".
+  id             String    @id @db.VarChar(191)
+  subscriptionId String    @db.VarChar(191)
+  /// "om" (Orange Money) or "momo" (MTN Mobile Money).
+  channel        String    @db.VarChar(10)
+  /// Amount asked, in FCFA, taken from the subscription (never from the browser).
+  amount         Int
+  /// Phone that pays (may differ from the policyholder's).
+  paymentPhone   String    @db.VarChar(20)
+  /// Smobilpay reference of the collection.
+  ptn            String?   @unique @db.VarChar(100)
+  /// PENDING, SUCCESS, FAILED or REVIEW (a person must check).
+  status         String    @default("PENDING") @db.VarChar(20)
+  /// Last raw status returned by Smobilpay.
+  providerStatus String?   @db.VarChar(30)
+  /// Why a person must check the payment.
+  reviewReason   String?   @db.VarChar(30)
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  /// When the team was warned that a person must check the payment.
+  alertedAt      DateTime?
+  /// When the confirmation email was sent to the customer.
+  customerNotifiedAt DateTime?
+  /// When the subscription was sent to the staff, who issue the contract.
+  staffNotifiedAt    DateTime?
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId])
 }
 
 /// Answer of the insurer to a quote request, kept on the server.

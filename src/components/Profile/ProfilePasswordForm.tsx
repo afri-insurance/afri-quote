@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -76,8 +77,10 @@ export default function ProfilePasswordForm({ hasPassword }: IProfilePasswordFor
     return (
       <div className="rounded-2xl bg-blue-50 border border-blue-200 dark:bg-blue-900/20 dark:border-blue-800 p-5">
         <p className="text-sm text-blue-700 dark:text-blue-300">
-          Vous êtes connecté via Google. La gestion du mot de passe n&apos;est pas
-          disponible pour les comptes OAuth.
+          Votre compte n&apos;a pas encore de mot de passe.{" "}
+          <Link href="/auth/forgot-password" className="font-medium underline">
+            Définir mon mot de passe
+          </Link>
         </p>
       </div>
     );

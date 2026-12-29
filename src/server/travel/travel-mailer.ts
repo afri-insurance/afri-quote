@@ -1,11 +1,12 @@
 import "server-only";
 
-import crypto from "crypto";
 import nodemailer from "nodemailer";
 
 import { POLICY_TYPE_TRAVEL } from "@/lib/constants/constant";
 import { prisma } from "@/lib/prisma";
 import { fetchPolicyContractEmailAttachments } from "@/lib/travel/fetch-policy-contract-for-email";
+import { findAccount } from "@/server/auth/find-account";
+import { createPasswordLink } from "@/server/auth/password-link";
 
 import type { TravelOrderRecord } from "./process-travel-order";
 import { buildContractEmail, buildTeamAlert } from "./travel-emails";
@@ -104,28 +105,11 @@ async function saveInCustomerAccount(
   }
 }
 
-/** One-time sign-in link. The link holds the token, the database its hash. */
+/** Link to the customer space. A new customer first chooses a password. */
 async function createLoginLink(email: string): Promise<string> {
-  const token = crypto.randomBytes(32).toString("hex");
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(`${token}${process.env.NEXTAUTH_SECRET ?? ""}`)
-    .digest("hex");
-
-  await prisma.verificationToken.deleteMany({ where: { identifier: email } });
-  await prisma.verificationToken.create({
-    data: {
-      identifier: email,
-      token: hashedToken,
-      expires: new Date(Date.now() + LOGIN_LINK_VALIDITY_MS),
-    },
-  });
-
-  const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
-  const params = new URLSearchParams({
-    callbackUrl: `${baseUrl}/dashboard`,
-    token,
-    email,
-  });
-  return `${baseUrl}/api/auth/callback/email?${params.toString()}`;
+  const account = await findAccount(email);
+  if (account?.canSignIn) {
+    return `${process.env.NEXTAUTH_URL ?? "http://localhost:3000"}/dashboard`;
+  }
+  return createPasswordLink(email, { validityMs: LOGIN_LINK_VALIDITY_MS });
 }

@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { resetUserPassword } from "@/actions/password-reset.actions";
 import { Button } from "@/components/ui/button";
+import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 interface IResetForm {
   password: string;
@@ -17,6 +18,10 @@ export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get("token") ?? "";
+  const callback = `callbackUrl=${encodeURIComponent(getSafeCallbackUrl(searchParams.get("callbackUrl")))}`;
+  // Une inscription n'a pas encore de compte : « mot de passe oublié » n'enverrait rien.
+  const newRequestUrl =
+    searchParams.get("signup") === "1" ? `/auth/signup?${callback}` : "/auth/forgot-password";
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -39,12 +44,12 @@ export default function ResetPasswordForm() {
               Lien invalide
             </h2>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Ce lien de réinitialisation est manquant ou invalide.
+              Ce lien est incomplet ou invalide.
             </p>
           </div>
           <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
             <Link
-              href="/auth/forgot-password"
+              href={newRequestUrl}
               className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
             >
               Faire une nouvelle demande
@@ -65,7 +70,7 @@ export default function ResetPasswordForm() {
     }
 
     // Redirige vers la page de connexion avec un message de succès
-    router.push("/auth/signin?passwordCreated=1");
+    router.push(`/auth/signin?passwordCreated=1&${callback}`);
   };
 
   const EyeToggle = ({
@@ -176,7 +181,7 @@ export default function ResetPasswordForm() {
               <p className="text-sm text-red-600 dark:text-red-400">{serverError}</p>
               {serverError.includes("expiré") && (
                 <Link
-                  href="/auth/forgot-password"
+                  href={newRequestUrl}
                   className="mt-1 inline-block text-sm font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
                 >
                   Faire une nouvelle demande

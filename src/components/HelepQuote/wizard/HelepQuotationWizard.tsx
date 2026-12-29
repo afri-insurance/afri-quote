@@ -39,6 +39,8 @@ export function HelepQuotationWizard({
     (stepCode: string, form: HelepQuoteFormInput) => {
       const sp = buildHelepQuoteWizardSearchParams({ stepCode, form });
       router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      // Show the new step from the top, not where the previous one ended.
+      window.scrollTo({ top: 0, behavior: "smooth" });
     },
     [pathname, router],
   );

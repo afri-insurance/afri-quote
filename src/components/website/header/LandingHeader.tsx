@@ -139,7 +139,7 @@ const LandingHeader = () => {
 
   const actionItems = [
     { href: "/claims", label: "Déclarer sinistre", borderClass: "border-red-500/80" },
-    // { href: "/signin", label: "Espace client", borderClass: "border-brand-primary/90" },
+    { href: "/dashboard", label: "Espace client", borderClass: "border-brand-primary/90" },
   ];
 
   return (
@@ -172,7 +172,7 @@ const LandingHeader = () => {
           </a>
         </div>
 
-        <div className="hidden items-center gap-2 text-sm font-normal lg:flex xl:gap-3">
+        <div className="hidden items-center gap-2 text-sm font-normal xl:flex xl:gap-3">
           {navItems.map((item) => (
             <div key={item.label} className="group relative">
               {item.href ? (
@@ -251,6 +251,8 @@ const LandingHeader = () => {
               <Link
                 key={item.label}
                 href={item.href}
+                // The page depends on who is signed in: never load it in advance.
+                prefetch={false}
                 className={`whitespace-nowrap rounded-full border px-3 py-1 text-sm font-normal text-white/95 transition hover:border-orange-500 hover:text-orange-500 ${item.borderClass}`}
               >
                 {item.label}
@@ -261,7 +263,7 @@ const LandingHeader = () => {
 
         <button
           onClick={toggleMenu}
-          className="p-2 text-white transition-all hover:bg-brand-primary/20 hover:text-orange-500 focus:outline-none lg:hidden"
+          className="p-2 text-white transition-all hover:bg-brand-primary/20 hover:text-orange-500 focus:outline-none xl:hidden"
           aria-label="Toggle menu"
         >
           {isMenuOpen ? (
@@ -276,7 +278,7 @@ const LandingHeader = () => {
         </button>
       </nav>
 
-      <div className={`overflow-hidden border-t border-white/10 bg-black/95 transition-all duration-300 ease-in-out lg:hidden ${
+      <div className={`overflow-hidden border-t border-white/10 bg-black/95 transition-all duration-300 ease-in-out xl:hidden ${
         isMenuOpen ? "max-h-[80vh] opacity-100" : "max-h-0 opacity-0"
       }`}>
         <div className="flex max-h-[80vh] flex-col gap-1 overflow-auto px-4 py-4">
@@ -383,6 +385,8 @@ const LandingHeader = () => {
               <Link
                 key={item.label}
                 href={item.href}
+                // The page depends on who is signed in: never load it in advance.
+                prefetch={false}
                 onClick={() => setIsMenuOpen(false)}
                 className={`block rounded-full border px-4 py-2 text-center text-sm font-normal text-white transition hover:border-orange-500 hover:text-orange-500 ${item.borderClass}`}
               >

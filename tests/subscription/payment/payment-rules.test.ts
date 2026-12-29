@@ -34,15 +34,15 @@ describe("isPaymentChannel", () => {
 });
 
 describe("classifyProviderStatus", () => {
-  it("reads a success", () => {
-    expect(classifyProviderStatus("SUCCESS")).toBe("SUCCESS");
+  it.each(["SUCCESS", "DEBITED"])("reads %s as a success", (status) => {
+    expect(classifyProviderStatus(status)).toBe("SUCCESS");
   });
 
   it.each(["ERRORED", "REVERSED", "ERROREDREFUNDED"])("reads %s as failed", (status) => {
     expect(classifyProviderStatus(status)).toBe("FAILED");
   });
 
-  it.each(["PENDING", "INPROCESS", "DEBITED", "UNDERINVESTIGATION", "success", "", null, 42])(
+  it.each(["PENDING", "INPROCESS", "UNDERINVESTIGATION", "success", "debited", "", null, 42])(
     "keeps %o as pending, never as a success",
     (status) => {
       expect(classifyProviderStatus(status)).toBe("PENDING");
@@ -53,6 +53,18 @@ describe("classifyProviderStatus", () => {
 describe("decidePaymentOutcome", () => {
   it("marks as paid a success for our reference and the right amount", () => {
     expect(decide()).toEqual({ outcome: "PAID" });
+  });
+
+  it("applies the same checks to DEBITED as to SUCCESS", () => {
+    expect(decide({ providerStatus: "DEBITED" })).toEqual({ outcome: "PAID" });
+    expect(decide({ providerStatus: "DEBITED", providerAmount: 100 })).toEqual({
+      outcome: "REVIEW",
+      reason: "AMOUNT_MISMATCH",
+    });
+    expect(decide({ providerStatus: "DEBITED", providerReference: "pay-2" })).toEqual({
+      outcome: "REVIEW",
+      reason: "REFERENCE_MISMATCH",
+    });
   });
 
   it("accepts an amount given as text, or with fees on top", () => {

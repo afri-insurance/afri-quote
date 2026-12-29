@@ -1,26 +1,14 @@
 "use server";
 
-import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import nodemailer from "nodemailer";
 
 import { prisma } from "@/lib/prisma";
 import { actionFail, actionOk } from "@/lib/http/action-result";
+import { sendAuthEmail } from "@/server/auth/auth-mailer";
+import { createPasswordLink } from "@/server/auth/password-link";
 import type { ActionResult } from "@/types/action-result";
 
-// ─── Shared mailer ────────────────────────────────────────────────────────────
-
-function createTransporter() {
-  return nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-      user: process.env.EMAIL_SERVER_USER,
-      pass: process.env.EMAIL_SERVER_PASSWORD,
-    },
-  });
-}
+const RESET_LINK_VALIDITY_MS = 60 * 60 * 1000; // 1 heure
 
 // ─── Étape A : Envoi du lien de réinitialisation ──────────────────────────────
 
@@ -47,23 +35,12 @@ export async function sendPasswordResetLink(
     return actionOk(null);
   }
 
-  // Génère un token aléatoire de 64 chars hex (256 bits d'entropie)
-  const token = crypto.randomBytes(32).toString("hex");
-  const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 heure
-
-  // Supprime tout token existant pour cet email, puis sauvegarde le nouveau
-  await prisma.passwordResetToken.deleteMany({ where: { email: user.email } });
-  await prisma.passwordResetToken.create({
-    data: { email: user.email, token, expires },
+  const resetLink = await createPasswordLink(user.email, {
+    validityMs: RESET_LINK_VALIDITY_MS,
   });
 
-  const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
-  const resetLink = `${baseUrl}/auth/reset-password?token=${token}`;
-
   try {
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
+    await sendAuthEmail({
       to: user.email,
       subject: "Réinitialisation de votre mot de passe – Afri Insurance",
       text: [
@@ -148,10 +125,17 @@ export async function resetUserPassword(
   const passwordHash = await bcrypt.hash(newPassword, 12);
 
   await prisma.$transaction([
-    // Met à jour l'utilisateur : définit le hash et marque le compte comme actif
-    prisma.user.update({
+    // Définit le mot de passe et active le compte. S'il n'existe pas encore
+    // (inscription), il est créé : le lien reçu prouve que l'adresse est la sienne.
+    prisma.user.upsert({
       where: { email: record.email },
-      data: { passwordHash, isGuest: false },
+      update: { passwordHash, isGuest: false },
+      create: {
+        email: record.email,
+        passwordHash,
+        isGuest: false,
+        emailVerified: new Date(),
+      },
     }),
     // Supprime le token utilisé (usage unique)
     prisma.passwordResetToken.delete({ where: { token } }),

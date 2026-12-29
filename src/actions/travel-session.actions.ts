@@ -32,6 +32,7 @@ import {
 } from "@/lib/travel/evo-quote-response";
 import { describeError } from "@/server/travel/describe-error";
 import { justBoughtTravelPolicy, ownsTravelPolicy } from "@/server/travel/policy-access";
+import { POLICY_SELF_SERVICE_ENABLED } from "@/server/travel/policy-self-service";
 import type { ActionResult } from "@/types/action-result";
 import type {
   IGetQuotePayload,
@@ -48,6 +49,13 @@ function policyNotFound<T>(): ActionResult<T> {
   return actionFail(
     "POLICY_NOT_FOUND",
     "Police introuvable. Connectez-vous à votre espace client.",
+  );
+}
+
+function policySelfServiceClosed<T>(): ActionResult<T> {
+  return actionFail(
+    "POLICY_SELF_SERVICE_CLOSED",
+    "La modification et l'annulation en ligne ne sont pas disponibles. Contactez Afri Insurance.",
   );
 }
 
@@ -178,6 +186,7 @@ export async function cancelTravelPolicyAction(input: {
   policyId: string;
   cancellation_reason: string;
 }): Promise<ActionResult<Record<string, never>>> {
+  if (!POLICY_SELF_SERVICE_ENABLED) return policySelfServiceClosed();
   if (!input.policyId) {
     return actionFail("INVALID_POLICY_ID", "Identifiant de police invalide.");
   }
@@ -205,6 +214,7 @@ export async function updateTravelPolicyAction(input: {
   policyId: string;
   payload: Record<string, unknown>;
 }): Promise<ActionResult<Record<string, never>>> {
+  if (!POLICY_SELF_SERVICE_ENABLED) return policySelfServiceClosed();
   if (!input.policyId) {
     return actionFail("INVALID_POLICY_ID", "Identifiant de police invalide.");
   }

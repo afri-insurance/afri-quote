@@ -3,37 +3,37 @@ import { describe, expect, it } from "vitest";
 import { calculateHemleQuote } from "@/lib/hemle/calculate-hemle-quote";
 
 describe("calculateHemleQuote", () => {
-  it("calcule la prime de la formule Capi Essentiel sans enfant", () => {
-    const devis = calculateHemleQuote({
+  it("computes the Capi Essentiel premium without a child", () => {
+    const quote = calculateHemleQuote({
       formuleId: "CAPI",
       optionId: "ESSENTIEL",
       avecEnfant: false,
     });
 
-    expect(devis).not.toBeNull();
-    expect(devis?.breakdown.prime_totale).toBe(4_500);
-    expect(devis?.breakdown.capital_total).toBe(500_000);
+    expect(quote).not.toBeNull();
+    expect(quote?.breakdown.prime_totale).toBe(4_500);
+    expect(quote?.breakdown.capital_total).toBe(500_000);
   });
 
-  it("ajoute la prime et le capital de l'option Solo Enfant", () => {
-    const devis = calculateHemleQuote({
+  it("adds the Solo Enfant premium and capital", () => {
+    const quote = calculateHemleQuote({
       formuleId: "CAPI",
       optionId: "ESSENTIEL",
       avecEnfant: true,
     });
 
-    expect(devis?.breakdown.prime_totale).toBe(4_500 + 2_500);
-    expect(devis?.breakdown.capital_total).toBe(500_000 + 500_000);
+    expect(quote?.breakdown.prime_totale).toBe(4_500 + 2_500);
+    expect(quote?.breakdown.capital_total).toBe(500_000 + 500_000);
   });
 
-  it("refuse une formule qui n'existe pas", () => {
-    const devis = calculateHemleQuote({
-      // @ts-expect-error : on teste volontairement une valeur invalide
+  it("rejects a formula that does not exist", () => {
+    const quote = calculateHemleQuote({
+      // @ts-expect-error: deliberately testing an invalid value
       formuleId: "FORMULE_INVENTEE",
       optionId: "ESSENTIEL",
       avecEnfant: false,
     });
 
-    expect(devis).toBeNull();
+    expect(quote).toBeNull();
   });
 });

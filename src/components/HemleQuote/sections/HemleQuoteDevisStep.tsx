@@ -1,8 +1,10 @@
 "use client";
 
 import { QuoteDownloadStep } from "@/components/Quote/sections/QuoteDownloadStep";
+import { StartSubscriptionButton } from "@/components/Subscription/StartSubscriptionButton";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { buildQuoteDocument } from "@/lib/quote/download-quote-document";
+import { getSubscribableProduct } from "@/server/subscription/products";
 import type { HemleQuoteResult } from "@/types/hemle-insurance";
 
 interface HemleQuoteDevisStepProps {
@@ -60,6 +62,9 @@ export function HemleQuoteDevisStep({
     amountValue: amount,
   });
 
+  // Display only: the server checks the switch again when the button is used.
+  const canSubscribe = getSubscribableProduct("hemle") !== null;
+
   return (
     <QuoteDownloadStep
       filename="devis-afri-hemle.txt"
@@ -67,6 +72,18 @@ export function HemleQuoteDevisStep({
       summaryAmountLabel="Prime annuelle TTC totale"
       summaryAmountValue={amount}
       onBack={onBack}
+      primaryAction={
+        canSubscribe ? (
+          <StartSubscriptionButton
+            productId="hemle"
+            selection={{
+              formula: breakdown.formuleId,
+              option: breakdown.optionId,
+              withChild: breakdown.enfant !== null,
+            }}
+          />
+        ) : undefined
+      }
     />
   );
 }

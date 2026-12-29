@@ -1,60 +1,126 @@
 import { ETUDES_INSURANCE_PRODUCT_DATA } from "@/lib/constants/etudes_insurance";
+import {
+  ETUDE_ENFANT_AGE_FIN_COTISATION,
+  ETUDE_ENFANT_AGE_MAX,
+  ETUDE_ENFANT_AGE_MIN,
+  ETUDE_ENFANT_BAREME,
+  ETUDE_ENFANT_DUREES_SERVICE,
+  ETUDE_ENFANT_PAIEMENT_MAX,
+  ETUDE_ENFANT_PAIEMENT_MIN,
+} from "@/lib/etudes/etude-enfant-bareme";
 import type {
+  EtudesQuoteCalculation,
+  EtudesQuoteErrorCode,
   EtudesQuoteFormInput,
-  EtudesQuoteResult,
-  EtudesTarifRow,
 } from "@/types/etudes-insurance";
 
 const DATA = ETUDES_INSURANCE_PRODUCT_DATA;
 
-function findTarif(
-  renteAnnuelle: number,
-  dureeService: number,
-): EtudesTarifRow | undefined {
-  return DATA.tarifs.find(
-    (t) =>
-      t.rente_annuelle === renteAnnuelle && t.duree_service === dureeService,
+function isValidAge(age: number): boolean {
+  return (
+    Number.isInteger(age) &&
+    age >= ETUDE_ENFANT_AGE_MIN &&
+    age <= ETUDE_ENFANT_AGE_MAX
   );
 }
 
+/** Contributions must end at 65, so older customers get a shorter maximum. */
+export function getEtudesDureePaiementMax(age: number): number {
+  return Math.min(
+    ETUDE_ENFANT_PAIEMENT_MAX,
+    ETUDE_ENFANT_AGE_FIN_COTISATION - age,
+  );
+}
+
+function fail(
+  code: EtudesQuoteErrorCode,
+  message: string,
+): EtudesQuoteCalculation {
+  return { ok: false, error: { code, message } };
+}
+
+/** Reads the monthly contribution in the official rate table. */
 export function calculateEtudesQuote(
   input: EtudesQuoteFormInput,
-): EtudesQuoteResult | null {
-  const renteAnnuelle = Math.floor(input.rente_annuelle);
-  const dureeService = Math.floor(input.duree_service);
+): EtudesQuoteCalculation {
+  const { age, duree_paiement, duree_service } = input;
 
-  if (renteAnnuelle <= 0 || dureeService <= 0) return null;
+  if (!isValidAge(age)) {
+    return fail(
+      "INVALID_AGE",
+      `L'âge à la souscription doit être compris entre ${ETUDE_ENFANT_AGE_MIN} et ${ETUDE_ENFANT_AGE_MAX} ans.`,
+    );
+  }
 
-  const tarif = findTarif(renteAnnuelle, dureeService);
-  if (!tarif) return null;
+  const dureePaiementMax = getEtudesDureePaiementMax(age);
+  if (
+    !Number.isInteger(duree_paiement) ||
+    duree_paiement < ETUDE_ENFANT_PAIEMENT_MIN ||
+    duree_paiement > dureePaiementMax
+  ) {
+    return fail(
+      "INVALID_DUREE_PAIEMENT",
+      dureePaiementMax === ETUDE_ENFANT_PAIEMENT_MIN
+        ? `À ${age} ans, la durée de paiement doit être de ${ETUDE_ENFANT_PAIEMENT_MIN} ans.`
+        : `À ${age} ans, la durée de paiement doit être comprise entre ${ETUDE_ENFANT_PAIEMENT_MIN} et ${dureePaiementMax} ans.`,
+    );
+  }
+
+  const cotisationMensuelle =
+    ETUDE_ENFANT_BAREME[duree_service]?.[age]?.[
+      duree_paiement - ETUDE_ENFANT_PAIEMENT_MIN
+    ];
+  if (cotisationMensuelle == null) {
+    return fail(
+      "INVALID_DUREE_SERVICE",
+      "La durée de service de la rente doit être de 3, 4 ou 5 ans.",
+    );
+  }
 
   return {
-    productName: DATA.document_info.titre,
-    devise: DATA.document_info.devise,
-    breakdown: {
-      rente_annuelle: tarif.rente_annuelle,
-      duree_service: tarif.duree_service,
-      cotisation: tarif.cotisation,
+    ok: true,
+    quote: {
+      productName: DATA.document_info.titre,
+      devise: DATA.document_info.devise,
+      breakdown: {
+        age,
+        duree_paiement,
+        duree_service,
+        rente_annuelle: DATA.rente_annuelle,
+        cotisation_mensuelle: cotisationMensuelle,
+      },
     },
   };
 }
 
-export function getEtudesRenteOptions(): {
-  value: string;
-  label: string;
-}[] {
-  return DATA.rentes_annuelles.map((rente) => ({
-    value: String(rente),
-    label: `${rente.toLocaleString("fr-FR")} ${DATA.document_info.devise}`,
+export function formatEtudesYears(years: number): string {
+  return `${years} ans`;
+}
+
+function toYearOptions(
+  years: readonly number[],
+): { value: string; label: string }[] {
+  return years.map((year) => ({
+    value: String(year),
+    label: formatEtudesYears(year),
   }));
 }
 
-export function getEtudesDureeOptions(): {
-  value: string;
-  label: string;
-}[] {
-  return DATA.durees_service.map((duree) => ({
-    value: String(duree),
-    label: duree === 1 ? "1 an" : `${duree} ans`,
-  }));
+function range(min: number, max: number): number[] {
+  return Array.from({ length: Math.max(0, max - min + 1) }, (_, i) => min + i);
+}
+
+export function getEtudesAgeOptions() {
+  return toYearOptions(range(ETUDE_ENFANT_AGE_MIN, ETUDE_ENFANT_AGE_MAX));
+}
+
+export function getEtudesDureePaiementOptions(age: number) {
+  if (!isValidAge(age)) return [];
+  return toYearOptions(
+    range(ETUDE_ENFANT_PAIEMENT_MIN, getEtudesDureePaiementMax(age)),
+  );
+}
+
+export function getEtudesDureeServiceOptions() {
+  return toYearOptions(ETUDE_ENFANT_DUREES_SERVICE);
 }

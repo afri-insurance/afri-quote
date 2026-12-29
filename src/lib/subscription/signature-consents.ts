@@ -12,10 +12,7 @@ export interface SignatureConsent {
  */
 export const SIGNATURE_CONSENTS_VERSION = "2026-12-draft-1";
 
-/**
- * PROVISIONAL wording, to be validated by the DCCM.
- * The general terms are a provisional file until the official one is provided.
- */
+/** PROVISIONAL wording, to be validated by the DCCM. */
 export const SIGNATURE_CONSENTS: readonly SignatureConsent[] = [
   {
     id: "ACCURACY",

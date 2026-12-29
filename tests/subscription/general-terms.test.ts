@@ -10,7 +10,7 @@ import { GET } from "@/app/(website)/conditions-generales/[version]/route";
 import { HEMLE } from "@/server/subscription/products/hemle";
 
 /** Every version published so far: a customer may have accepted any of them. */
-const PUBLISHED_VERSIONS = ["hemle-cg-provisoire-1"];
+const PUBLISHED_VERSIONS = ["hemle-cg-provisoire-1", "hemle-cg-1"];
 
 function open(version: string) {
   return GET(new Request(`http://localhost/conditions-generales/${version}`), {
@@ -30,7 +30,11 @@ describe("general terms route", () => {
     );
   });
 
-  it.each([...PUBLISHED_VERSIONS, HEMLE.generalTermsVersion])(
+  it("uses a published version for Hemlé", () => {
+    expect(PUBLISHED_VERSIONS.at(-1)).toBe(HEMLE.generalTermsVersion);
+  });
+
+  it.each(PUBLISHED_VERSIONS)(
     "opens %s for a signed-in customer, and no shared cache keeps it",
     async (version) => {
       const response = await open(version);

@@ -62,7 +62,7 @@ function describe(selection: unknown): ProposalContent | null {
  * partenaire" of the model is left out.
  */
 export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "hemle-conditions-particulieres-4",
+  version: "hemle-conditions-particulieres-5",
   title: "Conditions Particulières — AFRI HEMLE — Prévoyance Décès",
   reservation: "Proposition — sous réserve d'encaissement de la première prime",
   sections: [
@@ -88,7 +88,7 @@ export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
     "Le capital forfaitaire est versé intégralement au(x) bénéficiaire(s), quel que soit le montant réel des frais funéraires engagés.",
     "Les garanties cessent notamment en cas de non-paiement de la cotisation, de résiliation, au décès de l'assuré, et au plus tard à la fin de l'année civile où l'assuré atteint 65 ans.",
     "Droit de renonciation : vous disposez d'un délai de 30 jours à compter du premier versement pour renoncer au contrat, dans les conditions prévues par le Code CIMA et les conditions générales.",
-    "Rachat et réduction : le contrat ne comporte ni valeur de rachat ni valeur de réduction (Code CIMA).",
+    "Conformément au Code CIMA, le contrat ne donne droit ni à participation aux bénéfices, ni à valeur de rachat ou de réduction, ni à avance.",
     "Exclusions : les exclusions applicables sont celles prévues par le Code CIMA et par les conditions générales du produit.",
     "Ce document est une proposition établie à partir de vos déclarations. Seul le contrat émis par l'assureur fait foi.",
   ],

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { NewSubscription } from "@/server/subscription/create-subscription";
-import { HEMLE } from "@/server/subscription/products/hemle";
 import { startSubscription } from "@/server/subscription/start-subscription";
 
-const OPEN_HEMLE = { ...HEMLE, onlineSubscriptionEnabled: true };
+import { createFakeCreation } from "./fake-creation-store";
 
 const VALID_SELECTION = {
   formula: "CAPI",
@@ -14,20 +12,12 @@ const VALID_SELECTION = {
 
 /** Fake dependencies: `signedInUserId` simulates the session. */
 function createFakeDependencies(signedInUserId: string | null) {
-  const saved: NewSubscription[] = [];
-
+  const fake = createFakeCreation();
   return {
-    saved,
+    saved: fake.saved,
     dependencies: {
+      ...fake.dependencies,
       getSignedInUserId: async () => signedInUserId,
-      store: {
-        async createSubscription(subscription: NewSubscription) {
-          saved.push(subscription);
-          return "sub-1";
-        },
-      },
-      findSubscribableProduct: (productId: unknown) =>
-        productId === "hemle" ? OPEN_HEMLE : null,
     },
   };
 }
@@ -68,6 +58,7 @@ describe("startSubscription", () => {
       ok: true,
       subscriptionId: "sub-1",
       premiumAmount: 4_500,
+      keptSignedChoice: false,
     });
     expect(fake.saved[0]?.userId).toBe("user-from-session");
   });

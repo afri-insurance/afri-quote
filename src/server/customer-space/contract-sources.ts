@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { statusCodeOf } from "@/server/subscription/statuses";
 
 import type { ContractSource } from "./customer-contract";
-import { subscriptionToContract } from "./subscription-adapter";
+import { subscriptionsToContracts } from "./subscription-adapter";
 import { travelPolicyToContract } from "./travel-adapter";
 
 const loadSubscriptions: ContractSource = async (userId) => {
@@ -17,14 +17,16 @@ const loadSubscriptions: ContractSource = async (userId) => {
       premiumAmount: true,
       statusId: true,
       createdAt: true,
+      updatedAt: true,
     },
   });
-  return subscriptions.map(({ quoteSelection, statusId, ...subscription }) =>
-    subscriptionToContract({
+  return subscriptionsToContracts(
+    subscriptions.map(({ quoteSelection, statusId, ...subscription }) => ({
       ...subscription,
       selection: quoteSelection,
       status: statusCodeOf(statusId),
-    }),
+    })),
+    new Date(),
   );
 };
 

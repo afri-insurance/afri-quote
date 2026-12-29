@@ -1,3 +1,8 @@
+import {
+  expiryDateOf,
+  pickInProgress,
+  UNPAID_STATUSES,
+} from "@/server/subscription/open-subscription";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
 import { getProduct } from "@/server/subscription/products";
 import type { SubscriptionStatus } from "@/server/subscription/statuses";
@@ -5,8 +10,8 @@ import type { SubscriptionStatus } from "@/server/subscription/statuses";
 import {
   detailAction,
   type ContractAction,
+  type ContractSection,
   type CustomerContract,
-  type StatusGroup,
 } from "./customer-contract";
 
 export interface SubscriptionRecord {
@@ -16,35 +21,56 @@ export interface SubscriptionRecord {
   premiumAmount: number;
   status: SubscriptionStatus;
   createdAt: Date;
+  /** Last activity on the subscription. */
+  updatedAt: Date;
 }
 
 interface StatusView {
-  group: StatusGroup;
+  section: ContractSection;
   label: string;
-  /** Page where the customer continues, below the subscription page. */
-  resumePath?: string;
+  /** Buttons, from the address of the subscription page. */
+  actions: (href: string) => ContractAction[];
 }
 
-const STATUS_VIEWS: Record<SubscriptionStatus, StatusView> = {
-  DRAFT: { group: "IN_PROGRESS", label: "À finaliser", resumePath: "" },
-  DETAILS_COMPLETED: {
-    group: "IN_PROGRESS",
+const paidActions = (href: string): ContractAction[] => [
+  detailAction(href),
+  { label: "Télécharger le reçu", href: `${href}/recu`, isDownload: true },
+];
+
+const payAction = (href: string): ContractAction[] => [
+  { label: "Payer", href: `${href}/paiement` },
+];
+
+/** A cancelled subscription is in neither section. */
+const STATUS_VIEWS: Record<Exclude<SubscriptionStatus, "CANCELLED">, StatusView> = {
+  DRAFT: {
+    section: "TO_FINISH",
     label: "À finaliser",
-    resumePath: "/signature",
+    actions: (href) => [{ label: "Finaliser", href }],
   },
-  SIGNED: { group: "IN_PROGRESS", label: "À payer", resumePath: "/paiement" },
+  DETAILS_COMPLETED: {
+    section: "TO_FINISH",
+    label: "À finaliser",
+    actions: (href) => [{ label: "Finaliser", href: `${href}/signature` }],
+  },
+  SIGNED: { section: "TO_FINISH", label: "À payer", actions: payAction },
+  // The payment page follows the payment and never starts a second one.
   PAYMENT_PENDING: {
-    group: "IN_PROGRESS",
+    section: "TO_FINISH",
     label: "Paiement en attente",
-    resumePath: "/paiement",
+    actions: payAction,
   },
   // Paid, but the staff still has to issue the contract (see CONTRACT_NOTICE).
   PAID: {
-    group: "IN_PROGRESS",
+    section: "CONTRACT",
     label: "Payé · contrat sous 48h",
+    actions: paidActions,
   },
-  CONTRACT_ISSUED: { group: "ACTIVE", label: "Contrat émis" },
-  CANCELLED: { group: "CLOSED", label: "Annulé" },
+  CONTRACT_ISSUED: {
+    section: "CONTRACT",
+    label: "Contrat émis",
+    actions: paidActions,
+  },
 };
 
 /** Lines of the summary used to describe the contract (formula and option). */
@@ -60,33 +86,50 @@ function describe(record: SubscriptionRecord): string | null {
   );
 }
 
-/** Serves every product of the subscription registry, present and future. */
-export function subscriptionToContract(record: SubscriptionRecord): CustomerContract {
-  const view = STATUS_VIEWS[record.status];
-  const detailHref = `/souscription/${encodeURIComponent(record.id)}`;
-
-  const actions: ContractAction[] = [];
-  if (view.resumePath !== undefined) {
-    actions.push({
-      label: "Reprendre",
-      href: `${detailHref}${view.resumePath}`,
-    });
-  }
-  // A draft is resumed on its detail page: one button is enough.
-  if (view.resumePath !== "") {
-    actions.push(detailAction(detailHref));
-  }
-
+function toContract(record: SubscriptionRecord, view: StatusView): CustomerContract {
+  const href = `/souscription/${encodeURIComponent(record.id)}`;
   return {
     key: `subscription-${record.id}`,
+    section: view.section,
     productLabel: getProduct(record.productId)?.name ?? record.productId,
     description: describe(record),
     reference: record.id,
-    statusGroup: view.group,
     statusLabel: view.label,
     date: record.createdAt,
+    expiresAt: expiryDateOf(record),
     amount: record.premiumAmount,
-    actions,
-    detailHref,
+    actions: view.actions(href),
+    detailHref: view.section === "CONTRACT" ? href : null,
   };
+}
+
+/**
+ * What to show of all the subscriptions of ONE customer: every paid one, and at
+ * most one in progress per product. Expired ones are only left out here:
+ * nothing is deleted.
+ * Serves every product of the subscription registry, present and future.
+ */
+export function subscriptionsToContracts(
+  records: readonly SubscriptionRecord[],
+  now: Date,
+): CustomerContract[] {
+  const productIds = [...new Set(records.map((record) => record.productId))];
+  const inProgress = new Set(
+    productIds.map((productId) =>
+      pickInProgress(
+        records.filter((record) => record.productId === productId),
+        now,
+      ),
+    ),
+  );
+
+  return records.flatMap((record) => {
+    if (record.status === "CANCELLED") {
+      return [];
+    }
+    if (UNPAID_STATUSES.includes(record.status) && !inProgress.has(record)) {
+      return [];
+    }
+    return [toContract(record, STATUS_VIEWS[record.status])];
+  });
 }

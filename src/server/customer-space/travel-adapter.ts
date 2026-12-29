@@ -23,13 +23,14 @@ export function travelPolicyToContract(policy: TravelPolicyRecord): CustomerCont
 
   return {
     key: `travel-${policy.id}`,
+    section: "CONTRACT",
     productLabel: "Assurance Voyage",
     description:
       [policy.destination, policy.planCategory].filter(Boolean).join(" · ") || null,
     reference: externalPolicyId ?? policy.id,
-    statusGroup: "ACTIVE",
     statusLabel: "Contrat émis",
     date: policy.createdAt,
+    expiresAt: null,
     amount: policy.amount,
     // Read only: changing or cancelling a policy is not offered online for now.
     // The documents are on the detail page.

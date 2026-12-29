@@ -64,8 +64,8 @@ function paymentRows(receipt: Receipt): Row[] {
 export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attachments"> {
   const { firstName, lastName } = receipt.policyholder;
   const intro = `Merci pour votre confiance. Votre souscription ${receipt.productName} est enregistrée et votre paiement est confirmé.`;
-  const receiptNote =
-    "Vous trouverez votre reçu en pièce jointe. C'est un reçu de paiement, pas le contrat d'assurance.";
+  const attachmentsNote =
+    "Vous trouverez en pièces jointes votre reçu et les conditions générales. Le reçu est une preuve de paiement, pas le contrat d'assurance.";
   const rows: Row[] = [
     ...subscriptionRows(receipt),
     ["Souscripteur", `${firstName} ${lastName}`],
@@ -96,7 +96,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
       "Récapitulatif :",
       ...toText(rows),
       "",
-      receiptNote,
+      attachmentsNote,
       "",
       contact,
       "",
@@ -117,7 +117,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
       <h2 style="margin:24px 0 8px;font-size:16px;color:${BRAND_COLORS.primary}">Récapitulatif</h2>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">${htmlRows}
       </table>
-      <p style="margin-top:20px">${escapeHtml(receiptNote)}</p>
+      <p style="margin-top:20px">${escapeHtml(attachmentsNote)}</p>
       <p>Cordialement,<br/>L'équipe ${escapeHtml(COMPANY.legalName)}</p>
     </div>
     <div style="padding:16px 24px;background:${BRAND_COLORS.secondary};color:#ffffff;font-size:12px;text-align:center">
@@ -182,9 +182,9 @@ export function buildStaffEmail(
       "",
       "À faire :",
       "1. Établissez le contrat dans le logiciel interne.",
-      "2. Envoyez-le au client par email, à l'adresse ci-dessus.",
+      "2. Envoyez-le au client par email, à l'adresse ci-dessus, avec les conditions générales.",
       "",
-      "Le reçu de paiement est joint à cet email.",
+      "Le reçu de paiement et les conditions générales acceptées par le client sont joints à cet email.",
     ].join("\n"),
   };
 }
@@ -193,6 +193,8 @@ export interface ConfirmationDependencies {
   findPaidSubscription: (paymentId: string) => Promise<PaidSubscription | null>;
   /** The receipt as a PDF, ready to attach. */
   attachReceipt: (receipt: Receipt) => Promise<EmailAttachment>;
+  /** The general terms the customer accepted, as a PDF. */
+  attachGeneralTerms: (subscription: PaidSubscription) => Promise<EmailAttachment>;
   readLogo: () => Promise<Buffer>;
   sendMail: (email: Email) => Promise<void>;
   /** Technical message for the server logs. Never contains personal data. */
@@ -229,6 +231,7 @@ export async function sendCustomerConfirmation(
     ...buildCustomerEmail(receipt),
     attachments: [
       await dependencies.attachReceipt(receipt),
+      await dependencies.attachGeneralTerms(subscription),
       {
         filename: "logo.png",
         content: await dependencies.readLogo(),
@@ -260,7 +263,10 @@ export async function sendStaffNotification(
   await dependencies.sendMail({
     to: dependencies.staffEmail,
     ...buildStaffEmail(subscription, receipt),
-    attachments: [await dependencies.attachReceipt(receipt)],
+    attachments: [
+      await dependencies.attachReceipt(receipt),
+      await dependencies.attachGeneralTerms(subscription),
+    ],
   });
   return true;
 }

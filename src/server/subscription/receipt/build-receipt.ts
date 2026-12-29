@@ -22,6 +22,8 @@ export interface PaidSubscription {
   persons: PaidPerson[];
   /** Empty: the heirs set by law. */
   beneficiaries: Beneficiary[];
+  /** General terms accepted when signing, null for the first signatures. */
+  generalTermsVersion: string | null;
 }
 
 export interface PaidPerson {

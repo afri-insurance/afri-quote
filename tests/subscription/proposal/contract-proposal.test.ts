@@ -1,6 +1,3 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), findFirst: vi.fn() }));
@@ -150,12 +147,6 @@ describe("buildContractProposal", () => {
     const short = await renderContractProposal(proposal);
     const full = await renderContractProposal(proposalOf(build()));
     expect(short.length).toBeLessThan(full.length);
-  });
-});
-
-describe("general terms", () => {
-  it("point to a file that exists", () => {
-    expect(existsSync(path.join(process.cwd(), "public", HEMLE.generalTerms.url))).toBe(true);
   });
 });
 

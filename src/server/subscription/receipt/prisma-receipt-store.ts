@@ -51,6 +51,7 @@ async function findPaid(
             select: { fullName: true, relationship: true, sharePercent: true },
             orderBy: { position: "asc" },
           },
+          signature: { select: { generalTermsVersion: true } },
         },
       },
     },
@@ -74,6 +75,7 @@ async function findPaid(
       birthDate: person.birthDate.toISOString().slice(0, 10),
     })),
     beneficiaries: subscription.beneficiaries,
+    generalTermsVersion: subscription.signature?.generalTermsVersion ?? null,
   };
 }
 

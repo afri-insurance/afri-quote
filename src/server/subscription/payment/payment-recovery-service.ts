@@ -5,6 +5,11 @@ import nodemailer from "nodemailer";
 import { getSubscriptionAlertEmail } from "@/lib/env/server";
 import { describeError } from "@/server/travel/describe-error";
 
+import {
+  GENERAL_TERMS_FILENAME,
+  readGeneralTerms,
+} from "../general-terms/read-general-terms";
+import { getProduct } from "../products";
 import { findPaidSubscriptionByPayment } from "../receipt/prisma-receipt-store";
 import { readLogo, RECEIPT_FILENAME, renderReceipt } from "../receipt/render-receipt";
 import {
@@ -53,6 +58,15 @@ const confirmationDependencies: ConfirmationDependencies = {
     content: await renderReceipt(receipt),
     contentType: "application/pdf",
   }),
+  attachGeneralTerms: async ({ productId, generalTermsVersion }) => {
+    // The first signatures did not save the version: the current one is sent.
+    const version = generalTermsVersion ?? getProduct(productId)?.generalTermsVersion;
+    const content = version ? await readGeneralTerms(version) : null;
+    if (!content) {
+      throw new Error("The general terms of the subscription are missing.");
+    }
+    return { filename: GENERAL_TERMS_FILENAME, content, contentType: "application/pdf" };
+  },
   readLogo,
   sendMail,
   log,

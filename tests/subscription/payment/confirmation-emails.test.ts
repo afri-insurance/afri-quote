@@ -13,11 +13,13 @@ import { PAID_SUBSCRIPTION } from "../receipt/fixtures";
 
 const RECEIPT = buildReceipt(PAID_SUBSCRIPTION);
 const PDF = { filename: "recu.pdf", content: Buffer.from("pdf"), contentType: "application/pdf" };
+const TERMS = { ...PDF, filename: "conditions.pdf" };
 
 function createFake(subscription: typeof PAID_SUBSCRIPTION | null = PAID_SUBSCRIPTION) {
   return {
     findPaidSubscription: vi.fn(async () => subscription),
     attachReceipt: vi.fn(async () => PDF),
+    attachGeneralTerms: vi.fn(async () => TERMS),
     readLogo: async () => Buffer.from("logo"),
     sendMail: vi.fn<(email: Email) => Promise<void>>(async () => {}),
     log: vi.fn<(message: string) => void>(),
@@ -50,14 +52,15 @@ describe("customer email", () => {
     expect(html).toContain("&lt;img src=x&gt;");
   });
 
-  it("goes to the customer's address with the receipt and the logo", async () => {
+  it("goes to the customer's address with the receipt, the general terms and the logo", async () => {
     const fake = createFake();
     expect(await sendCustomerConfirmation(fake, "pay-1")).toBe(true);
     const email = fake.sendMail.mock.calls[0][0];
     expect(email.to).toBe("client@example.com");
-    expect(email.attachments).toHaveLength(2);
-    expect(email.attachments?.[0]).toBe(PDF);
-    expect(email.html).toContain(`cid:${email.attachments?.[1].cid}`);
+    expect(email.attachments).toHaveLength(3);
+    expect(email.attachments?.slice(0, 2)).toEqual([PDF, TERMS]);
+    expect(fake.attachGeneralTerms).toHaveBeenCalledWith(PAID_SUBSCRIPTION);
+    expect(email.html).toContain(`cid:${email.attachments?.[2].cid}`);
   });
 
   it("is not sent without an address, or for a payment that is not paid", async () => {
@@ -104,14 +107,14 @@ describe("staff email", () => {
     expect(text).toContain("les ayants droit prévus par la loi");
   });
 
-  it("goes to the staff mailbox with the receipt", async () => {
+  it("goes to the staff mailbox with the receipt and the general terms", async () => {
     const fake = createFake();
     expect(
       await sendStaffNotification({ ...fake, staffEmail: "staff@example.com" }, "pay-1"),
     ).toBe(true);
     expect(fake.sendMail.mock.calls[0][0]).toMatchObject({
       to: "staff@example.com",
-      attachments: [PDF],
+      attachments: [PDF, TERMS],
     });
   });
 

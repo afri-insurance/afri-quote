@@ -71,6 +71,7 @@ export default async function SubscriptionSignaturePage({
   }
 
   const { review } = result;
+  const generalTermsUrl = `/conditions-generales/${product.generalTermsVersion}`;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
@@ -108,7 +109,7 @@ export default async function SubscriptionSignaturePage({
 
           <ContractDocumentsSection
             subscriptionId={review.subscriptionId}
-            generalTermsUrl={product.generalTerms.url}
+            generalTermsUrl={generalTermsUrl}
           />
 
           <SignatureConsentForm
@@ -116,7 +117,7 @@ export default async function SubscriptionSignaturePage({
             consents={SIGNATURE_CONSENTS}
             phoneMasked={review.signaturePhoneMasked}
             reviewHash={computeReviewHash(review, SIGNATURE_CONSENTS_VERSION)}
-            generalTermsUrl={product.generalTerms.url}
+            generalTermsUrl={generalTermsUrl}
           />
         </div>
       </QuotePageLayout>

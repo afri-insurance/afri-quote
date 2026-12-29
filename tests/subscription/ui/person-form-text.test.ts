@@ -39,8 +39,15 @@ describe("person form texts", () => {
   });
 
   it("writes the age hint from the product rules", () => {
-    expect(ageHint({ min: 18, max: 64 })).toBe("Entre 18 et 64 ans");
+    expect(ageHint({ min: 18, max: 65 })).toBe("Entre 18 et 65 ans");
     expect(ageHint(undefined)).toBeNull();
+  });
+
+  it("says which ages are accepted when the age is refused", () => {
+    expect(personErrorMessage("AGE_OUT_OF_RANGE", "Entre 18 et 65 ans")).toBe(
+      "Âge non accepté à la souscription. Entre 18 et 65 ans.",
+    );
+    expect(personErrorMessage("INVALID_NAME", "Entre 18 et 65 ans")).not.toContain("65");
   });
 
   it("asks phone and ID document from the policyholder only", () => {

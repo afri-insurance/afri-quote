@@ -5,31 +5,34 @@
  * Pure functions: no database, no network call.
  */
 
-/** Order of the sections on the page. */
-export const STATUS_GROUPS = ["IN_PROGRESS", "ACTIVE", "CLOSED"] as const;
-export type StatusGroup = (typeof STATUS_GROUPS)[number];
+/** CONTRACT: paid. TO_FINISH: a subscription the customer still has to finish. */
+export type ContractSection = "CONTRACT" | "TO_FINISH";
 
-/** A page the customer can open from the line of the contract. */
+/** A page or a file the customer can open from the line of the contract. */
 export interface ContractAction {
   label: string;
   href: string;
+  /** True for a file, false or missing for a page. */
+  isDownload?: boolean;
 }
 
 export interface CustomerContract {
   /** Unique across all products (used as a list key). */
   key: string;
+  section: ContractSection;
   productLabel: string;
   /** Helps to tell two contracts of the same product apart. */
   description: string | null;
   /** What the customer quotes to support. */
   reference: string;
-  statusGroup: StatusGroup;
   /** French label shown on the badge. */
   statusLabel: string;
   date: Date;
+  /** When an unfinished subscription stops being shown, null if it does not. */
+  expiresAt: Date | null;
   /** In FCFA, null when we do not know it. */
   amount: number | null;
-  /** The first one is the main button of the line, the others go in its menu. */
+  /** Buttons of the line, in order. */
   actions: ContractAction[];
   /** null when there is no page to show. */
   detailHref: string | null;
@@ -49,14 +52,4 @@ export async function loadCustomerContracts(
 ): Promise<CustomerContract[]> {
   const contracts = await Promise.all(sources.map((load) => load(userId)));
   return contracts.flat().sort((a, b) => b.date.getTime() - a.date.getTime());
-}
-
-/** Sections to show, in order. Empty ones are left out. */
-export function groupByStatus(
-  contracts: readonly CustomerContract[],
-): { group: StatusGroup; contracts: CustomerContract[] }[] {
-  return STATUS_GROUPS.map((group) => ({
-    group,
-    contracts: contracts.filter((contract) => contract.statusGroup === group),
-  })).filter((section) => section.contracts.length > 0);
 }

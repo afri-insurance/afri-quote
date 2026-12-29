@@ -13,7 +13,7 @@ import { sendSms } from "@/server/sms/send-sms";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getSubscribableProduct } from "@/server/subscription/products";
 import { prismaPersonsStore } from "@/server/subscription/prisma-persons-store";
-import { prismaSubscriptionStore } from "@/server/subscription/prisma-subscription-store";
+import { runSubscriptionCreation } from "@/server/subscription/prisma-subscription-store";
 import { buildSubscriptionReview } from "@/server/subscription/review/build-review";
 import {
   saveSubscriptionPersons,
@@ -83,8 +83,9 @@ export async function startSubscriptionAction(
   return startSubscription(
     {
       getSignedInUserId,
-      store: prismaSubscriptionStore,
+      runExclusively: runSubscriptionCreation,
       findSubscribableProduct: getSubscribableProduct,
+      now: () => new Date(),
     },
     { productId, selection },
   );

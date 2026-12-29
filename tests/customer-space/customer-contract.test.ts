@@ -1,22 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  groupByStatus,
   loadCustomerContracts,
   type CustomerContract,
 } from "@/server/customer-space/customer-contract";
 import {
-  subscriptionToContract,
+  subscriptionsToContracts,
   type SubscriptionRecord,
 } from "@/server/customer-space/subscription-adapter";
 import {
   travelPolicyToContract,
   type TravelPolicyRecord,
 } from "@/server/customer-space/travel-adapter";
-import {
-  SUBSCRIPTION_STATUSES,
-  type SubscriptionStatus,
-} from "@/server/subscription/statuses";
+import type { SubscriptionStatus } from "@/server/subscription/statuses";
+
+import { daysAgo, NOW } from "../subscription/fake-creation-store";
 
 function subscription(changes: Partial<SubscriptionRecord> = {}): SubscriptionRecord {
   return {
@@ -26,6 +24,7 @@ function subscription(changes: Partial<SubscriptionRecord> = {}): SubscriptionRe
     premiumAmount: 7000,
     status: "DRAFT",
     createdAt: new Date("2026-12-01T10:00:00Z"),
+    updatedAt: daysAgo(1),
     ...changes,
   };
 }
@@ -42,68 +41,89 @@ function policy(changes: Partial<TravelPolicyRecord> = {}): TravelPolicyRecord {
   };
 }
 
-function actionLabels(contract: CustomerContract): string[] {
-  return contract.actions.map((action) => action.label);
+/** The only line shown for one subscription. */
+function show(changes: Partial<SubscriptionRecord> = {}): CustomerContract {
+  const contracts = subscriptionsToContracts([subscription(changes)], NOW);
+  expect(contracts).toHaveLength(1);
+  return contracts[0];
 }
 
-describe("subscriptionToContract", () => {
+describe("subscriptionsToContracts", () => {
   it("reads the product name from the registry", () => {
-    expect(subscriptionToContract(subscription())).toMatchObject({
+    expect(show()).toMatchObject({
       productLabel: "Afri Hemlé",
       reference: "sub1",
       amount: 7000,
-      detailHref: "/souscription/sub1",
     });
   });
 
   it("still shows a subscription whose product or selection is unknown", () => {
-    const contract = subscriptionToContract(subscription({ productId: "other" }));
+    const contract = show({ productId: "other" });
     expect(contract.productLabel).toBe("other");
     expect(contract.description).toBeNull();
   });
 
-  it.each<[SubscriptionStatus, string, string]>([
-    ["DRAFT", "IN_PROGRESS", "À finaliser"],
-    ["DETAILS_COMPLETED", "IN_PROGRESS", "À finaliser"],
-    ["SIGNED", "IN_PROGRESS", "À payer"],
-    ["PAYMENT_PENDING", "IN_PROGRESS", "Paiement en attente"],
-    ["PAID", "IN_PROGRESS", "Payé · contrat sous 48h"],
-    ["CONTRACT_ISSUED", "ACTIVE", "Contrat émis"],
-    ["CANCELLED", "CLOSED", "Annulé"],
-  ])("shows %s in %s as \"%s\"", (status, statusGroup, statusLabel) => {
-    expect(subscriptionToContract(subscription({ status }))).toMatchObject({
-      statusGroup,
+  it.each<[SubscriptionStatus, string, string, string]>([
+    ["DRAFT", "À finaliser", "Finaliser", "/souscription/sub1"],
+    ["DETAILS_COMPLETED", "À finaliser", "Finaliser", "/souscription/sub1/signature"],
+    ["SIGNED", "À payer", "Payer", "/souscription/sub1/paiement"],
+    ["PAYMENT_PENDING", "Paiement en attente", "Payer", "/souscription/sub1/paiement"],
+  ])("shows %s to finish, with one button only", (status, statusLabel, label, href) => {
+    expect(show({ status })).toMatchObject({
+      section: "TO_FINISH",
       statusLabel,
+      actions: [{ label, href }],
+      detailHref: null,
     });
   });
 
   it.each<[SubscriptionStatus, string]>([
-    ["DRAFT", "/souscription/sub1"],
-    ["DETAILS_COMPLETED", "/souscription/sub1/signature"],
-    ["SIGNED", "/souscription/sub1/paiement"],
-    ["PAYMENT_PENDING", "/souscription/sub1/paiement"],
-  ])("resumes %s at %s", (status, href) => {
-    expect(subscriptionToContract(subscription({ status })).actions[0]).toEqual({
-      label: "Reprendre",
-      href,
+    ["PAID", "Payé · contrat sous 48h"],
+    ["CONTRACT_ISSUED", "Contrat émis"],
+  ])("shows %s as a contract, with its detail and its receipt", (status, statusLabel) => {
+    // Even a long time after the last activity.
+    expect(show({ status, updatedAt: daysAgo(400) })).toMatchObject({
+      section: "CONTRACT",
+      statusLabel,
+      expiresAt: null,
+      detailHref: "/souscription/sub1",
+      actions: [
+        { label: "Voir le détail", href: "/souscription/sub1" },
+        {
+          label: "Télécharger le reçu",
+          href: "/souscription/sub1/recu",
+          isDownload: true,
+        },
+      ],
     });
   });
 
-  it.each<SubscriptionStatus>(["PAID", "CONTRACT_ISSUED", "CANCELLED"])(
-    "cannot resume %s, only see it",
-    (status) => {
-      expect(actionLabels(subscriptionToContract(subscription({ status })))).toEqual([
-        "Voir le détail",
-      ]);
-    },
-  );
+  it("tells when a subscription to finish expires", () => {
+    expect(show({ updatedAt: new Date("2026-12-20T08:00:00Z") }).expiresAt).toEqual(
+      new Date("2027-01-03T08:00:00Z"),
+    );
+  });
 
-  it("never offers the same page twice", () => {
-    for (const status of SUBSCRIPTION_STATUSES) {
-      const { actions } = subscriptionToContract(subscription({ status }));
-      const hrefs = actions.map((action) => action.href);
-      expect(new Set(hrefs).size).toBe(hrefs.length);
-    }
+  it("hides cancelled and expired subscriptions", () => {
+    const records = [
+      subscription({ status: "CANCELLED" }),
+      subscription({ status: "DRAFT", updatedAt: daysAgo(15) }),
+      subscription({ status: "SIGNED", updatedAt: daysAgo(15) }),
+    ];
+    expect(subscriptionsToContracts(records, NOW)).toEqual([]);
+  });
+
+  it("shows at most one to finish per product, and every contract", () => {
+    const records = [
+      subscription({ id: "older", updatedAt: daysAgo(3) }),
+      subscription({ id: "latest", updatedAt: daysAgo(1) }),
+      subscription({ id: "otherProduct", productId: "other", updatedAt: daysAgo(5) }),
+      subscription({ id: "paid1", status: "PAID" }),
+      subscription({ id: "paid2", status: "CONTRACT_ISSUED" }),
+    ];
+    expect(
+      subscriptionsToContracts(records, NOW).map((contract) => contract.reference),
+    ).toEqual(["latest", "otherProduct", "paid1", "paid2"]);
   });
 });
 
@@ -114,7 +134,7 @@ describe("travelPolicyToContract", () => {
       productLabel: "Assurance Voyage",
       description: "France · Confort",
       reference: "EXT-1",
-      statusGroup: "ACTIVE",
+      section: "CONTRACT",
       statusLabel: "Contrat émis",
       amount: 25000,
       detailHref: "/dashboard/policies/EXT-1",
@@ -142,7 +162,7 @@ describe("loadCustomerContracts", () => {
     const contracts = await loadCustomerContracts("user1", [
       async (userId) => {
         askedFor.push(userId);
-        return [subscriptionToContract(subscription())];
+        return subscriptionsToContracts([subscription()], NOW);
       },
       async (userId) => {
         askedFor.push(userId);
@@ -154,20 +174,5 @@ describe("loadCustomerContracts", () => {
       "travel-pol1",
       "subscription-sub1",
     ]);
-  });
-});
-
-describe("groupByStatus", () => {
-  it("orders the sections and leaves out the empty ones", () => {
-    const sections = groupByStatus([
-      subscriptionToContract(subscription({ status: "CANCELLED" })),
-      subscriptionToContract(subscription({ id: "sub2" })),
-    ]);
-    expect(sections.map((section) => section.group)).toEqual(["IN_PROGRESS", "CLOSED"]);
-    expect(sections[0].contracts[0].reference).toBe("sub2");
-  });
-
-  it("returns nothing for a customer without contract", () => {
-    expect(groupByStatus([])).toEqual([]);
   });
 });

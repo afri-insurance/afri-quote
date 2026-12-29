@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileSignature } from "lucide-react";
 
@@ -34,16 +35,25 @@ export function StartSubscriptionButton({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  /** Subscription already signed with another choice, to resume instead. */
+  const [signedHref, setSignedHref] = useState<string | null>(null);
 
   const handleClick = () => {
     setErrorMessage(null);
+    setSignedHref(null);
 
     startTransition(async () => {
       try {
         const result = await startSubscriptionAction(productId, selection);
 
         if (result.ok) {
-          router.push(`/souscription/${encodeURIComponent(result.subscriptionId)}`);
+          const href = `/souscription/${encodeURIComponent(result.subscriptionId)}`;
+          // Never take the customer to another choice without saying so.
+          if (result.keptSignedChoice) {
+            setSignedHref(href);
+          } else {
+            router.push(href);
+          }
           return;
         }
 
@@ -79,6 +89,15 @@ export function StartSubscriptionButton({
       {errorMessage && (
         <p role="alert" className="text-sm text-red-600">
           {errorMessage}
+        </p>
+      )}
+      {signedHref && (
+        <p role="alert" className="text-sm text-slate-700">
+          Vous avez déjà signé une souscription pour ce produit, avec un autre choix.
+          Votre nouveau choix n&apos;a pas été enregistré.{" "}
+          <Link href={signedHref} className="font-semibold text-brand-primary underline">
+            Reprendre ma souscription signée
+          </Link>
         </p>
       )}
     </div>

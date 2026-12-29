@@ -86,6 +86,8 @@ export default async function SubscriptionPage({
         phone: person.phone ?? "",
         idDocumentNumber: person.idDocumentNumber ?? "",
         taxId: person.taxId ?? "",
+        address: person.address ?? "",
+        occupation: person.occupation ?? "",
       },
     ]),
   );

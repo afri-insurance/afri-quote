@@ -17,6 +17,10 @@ export interface SavedPerson {
   phone: string | null;
   idDocumentNumber: string | null;
   taxId: string | null;
+  /** Policyholder only. Null if saved before it was asked. */
+  address: string | null;
+  /** Policyholder only. Null if saved before it was asked. */
+  occupation: string | null;
 }
 
 export interface SubscriptionPageData {
@@ -61,6 +65,8 @@ export async function loadOwnedSubscription(
           phone: true,
           idDocumentNumber: true,
           taxId: true,
+          address: true,
+          occupation: true,
         },
       },
       beneficiaries: {

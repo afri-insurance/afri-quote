@@ -43,6 +43,8 @@ async function findPaid(
               phone: true,
               idDocumentNumber: true,
               taxId: true,
+              address: true,
+              occupation: true,
             },
           },
           beneficiaries: {

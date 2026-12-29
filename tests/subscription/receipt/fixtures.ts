@@ -22,6 +22,8 @@ export const PAID_SUBSCRIPTION: PaidSubscription = {
       phone: null,
       idDocumentNumber: null,
       taxId: null,
+      address: null,
+      occupation: null,
     },
     {
       role: "POLICYHOLDER",
@@ -32,6 +34,8 @@ export const PAID_SUBSCRIPTION: PaidSubscription = {
       phone: "+237690000002",
       idDocumentNumber: "CNI123",
       taxId: "P0123456",
+      address: "Rue 12, Akwa, Douala",
+      occupation: "Commerçante",
     },
   ],
   beneficiaries: [{ fullName: "Marie Essai", relationship: "Mère", sharePercent: 100 }],

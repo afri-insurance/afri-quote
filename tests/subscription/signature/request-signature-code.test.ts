@@ -31,6 +31,8 @@ const READY: BuildReviewResult = {
         phone: "+237690123456",
         idDocumentNumber: "AB12345",
         taxId: "P0123456",
+        address: "Rue 12, Akwa, Douala",
+        occupation: "Commerçante",
       },
     ],
     beneficiaries: [],

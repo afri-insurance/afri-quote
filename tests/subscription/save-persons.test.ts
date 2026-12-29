@@ -18,6 +18,8 @@ const POLICYHOLDER = {
   birthPlace: "Douala",
   phone: "690123456",
   idDocumentNumber: "AB123456",
+  address: "Rue 12, Akwa, Douala",
+  occupation: "Commerçante",
 };
 
 const BENEFICIARY = { fullName: "Marie Ngono", relationship: "Mère", sharePercent: "100" };

@@ -28,6 +28,10 @@ export interface ReviewPerson {
   idDocumentNumber: string | null;
   /** NIU. Policyholder only, null if not given. */
   taxId: string | null;
+  /** Policyholder only. */
+  address: string | null;
+  /** Policyholder only. */
+  occupation: string | null;
 }
 
 /** Everything the customer reviews, and signs, before paying. */
@@ -124,6 +128,10 @@ export function buildSubscriptionReview(
   }
 
   const holder = persons[0];
+  // Saved before they were asked: the customer must add them.
+  if (holder.address === null || holder.occupation === null) {
+    return INVALID_DATA;
+  }
   const signaturePhoneMasked =
     holder.role === "POLICYHOLDER" && holder.phone !== null
       ? maskCameroonMobile(holder.phone)

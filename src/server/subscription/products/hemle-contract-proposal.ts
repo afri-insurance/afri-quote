@@ -61,7 +61,7 @@ function describe(selection: unknown): ProposalContent | null {
  * partenaire" of the model is left out.
  */
 export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "hemle-conditions-particulieres-2",
+  version: "hemle-conditions-particulieres-3",
   title: "Conditions Particulières — AFRI HEMLE — Prévoyance Décès",
   reservation: "Proposition — sous réserve d'encaissement de la première prime",
   sections: [

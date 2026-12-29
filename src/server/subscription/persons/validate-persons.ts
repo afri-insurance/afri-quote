@@ -6,6 +6,7 @@ import {
 } from "../products/types";
 import {
   ageOn,
+  cleanAddress,
   cleanCameroonMobile,
   cleanIdDocumentNumber,
   cleanName,
@@ -29,6 +30,10 @@ export interface CleanPerson {
   idDocumentNumber: string | null;
   /** NIU. Policyholder only, and optional. */
   taxId: string | null;
+  /** Policyholder only, otherwise null. */
+  address: string | null;
+  /** Policyholder only, otherwise null. */
+  occupation: string | null;
 }
 
 export type PersonField =
@@ -38,7 +43,9 @@ export type PersonField =
   | "birthPlace"
   | "phone"
   | "idDocumentNumber"
-  | "taxId";
+  | "taxId"
+  | "address"
+  | "occupation";
 
 export type PersonErrorCode =
   | "INVALID_FORM"
@@ -51,7 +58,9 @@ export type PersonErrorCode =
   | "AGE_OUT_OF_RANGE"
   | "INVALID_PHONE"
   | "INVALID_ID_DOCUMENT"
-  | "INVALID_TAX_ID";
+  | "INVALID_TAX_ID"
+  | "INVALID_ADDRESS"
+  | "INVALID_OCCUPATION";
 
 /** One problem, tied to a person (role) and a field when it applies. */
 export interface PersonError {
@@ -105,10 +114,12 @@ function checkPerson(
     errors.push({ role, field: "birthPlace", code: "INVALID_BIRTH_PLACE" });
   }
 
-  // Phone, ID document and NIU: policyholder only; ignored for anyone else.
+  // Contact details and ID numbers: policyholder only; ignored for anyone else.
   let phone: string | null = null;
   let idDocumentNumber: string | null = null;
   let taxId: string | null = null;
+  let address: string | null = null;
+  let occupation: string | null = null;
   if (role === "POLICYHOLDER") {
     phone = cleanCameroonMobile(readField(raw, "phone"));
     if (phone === null) {
@@ -125,6 +136,14 @@ function checkPerson(
         errors.push({ role, field: "taxId", code: "INVALID_TAX_ID" });
       }
     }
+    address = cleanAddress(readField(raw, "address"));
+    if (address === null) {
+      errors.push({ role, field: "address", code: "INVALID_ADDRESS" });
+    }
+    occupation = cleanText(readField(raw, "occupation"));
+    if (occupation === null) {
+      errors.push({ role, field: "occupation", code: "INVALID_OCCUPATION" });
+    }
   }
 
   if (errors.length > 0 || !firstName || !lastName || !birthDate || !birthPlace) {
@@ -140,6 +159,8 @@ function checkPerson(
       phone,
       idDocumentNumber,
       taxId,
+      address,
+      occupation,
     },
     errors,
   };

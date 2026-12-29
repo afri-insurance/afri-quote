@@ -36,6 +36,8 @@ const SUBSCRIPTION: SubscriptionPageData = {
       phone: null,
       idDocumentNumber: null,
       taxId: null,
+      address: null,
+      occupation: null,
     },
     {
       role: "POLICYHOLDER",
@@ -46,6 +48,8 @@ const SUBSCRIPTION: SubscriptionPageData = {
       phone: "+237690000002",
       idDocumentNumber: "CNI123",
       taxId: "P0123456",
+      address: "Rue 12, Akwa, Douala",
+      occupation: "Commerçante",
     },
   ],
   beneficiaries: [],
@@ -100,7 +104,9 @@ describe("buildContractProposal", () => {
     const { subscriber } = proposalOf(build({ persons, customerEmail: null }));
     expect(
       subscriber.filter((line) => line.value === "À préciser").map((line) => line.label),
-    ).toEqual(["Adresse", "Email", "NIU", "Profession"]);
+    ).toEqual(["Email", "NIU"]);
+    expect(subscriber).toContainEqual({ label: "Adresse", value: "Rue 12, Akwa, Douala" });
+    expect(subscriber).toContainEqual({ label: "Profession", value: "Commerçante" });
   });
 
   it("prints the beneficiaries, or the heirs set by law", () => {

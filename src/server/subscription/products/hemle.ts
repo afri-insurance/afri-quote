@@ -18,13 +18,13 @@ export const HEMLE: ProductConfig = {
     CHILD: { min: 12, max: 25 },
   },
   maxChildren: 6,
-  // Provisional file: the official one will be provided by the DCCM.
-  generalTermsVersion: "hemle-cg-provisoire-1",
+  generalTermsVersion: "hemle-cg-1",
   contractProposal: HEMLE_CONTRACT_PROPOSAL,
   toConfirm: [
     "Maximum number of children (6 is a provisional value)",
     "Minimum age of spouse and parent (18 is a provisional value)",
-    "General terms: replace the provisional file by the official one",
+    "General terms, article 13: parents are not among the persons covered for funeral costs",
+    "General terms, articles 13 and 18: written consents and mobile money payment",
     "Contract proposal: wording of the legal notices",
     "Cover ends with the year of the 65th birthday, but 65 is accepted when subscribing",
   ],

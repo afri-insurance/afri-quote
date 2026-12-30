@@ -1,4 +1,7 @@
 export interface ClaimsDeclarationFormData {
+  contactPhone: string;
+  /** Optional. */
+  contactEmail: string;
   insuredName: string;
   incidentDate: string;
   incidentPlace: string;
@@ -14,11 +17,14 @@ export interface ClaimsDeclarationFormData {
   damageAdverseVehicle: string;
   injuredCount: string;
   deceasedCount: string;
+  insuranceCertificateNumber: string;
   photos: File[];
   insuranceCertificate: File | null;
 }
 
 export const EMPTY_CLAIMS_FORM: ClaimsDeclarationFormData = {
+  contactPhone: "",
+  contactEmail: "",
   insuredName: "",
   incidentDate: "",
   incidentPlace: "",
@@ -34,6 +40,7 @@ export const EMPTY_CLAIMS_FORM: ClaimsDeclarationFormData = {
   damageAdverseVehicle: "",
   injuredCount: "0",
   deceasedCount: "0",
+  insuranceCertificateNumber: "",
   photos: [],
   insuranceCertificate: null,
 };

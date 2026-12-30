@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { submitClaimAction } from "@/actions/claims.actions";
 import { ClaimsFormStep1 } from "@/components/Claims/sections/ClaimsFormStep1";
 import { ClaimsFormStep2 } from "@/components/Claims/sections/ClaimsFormStep2";
+import { buildClaimFormData } from "@/lib/claims/claim-form-data";
 import { CLAIMS_FLOW_STEP } from "@/lib/constants/claims-flow";
+import { QUOTE_PORTAL_SUPPORT } from "@/lib/constants/quote-portal";
 import {
   EMPTY_CLAIMS_FORM,
   type ClaimsDeclarationFormData,
@@ -16,6 +19,12 @@ interface ClaimsDeclarationWizardProps {
   onStepChange: (step: number) => void;
 }
 
+const ERROR_MESSAGES = {
+  INVALID_DATA:
+    "Votre déclaration n'a pas été envoyée. Vérifiez votre téléphone, le nom de l'assuré, la date et le lieu du sinistre.",
+  NOT_SENT: "Votre déclaration n'a pas pu être envoyée. Vos informations sont toujours là : réessayez.",
+} as const;
+
 export function ClaimsDeclarationWizard({
   step,
   onStepChange,
@@ -23,6 +32,8 @@ export function ClaimsDeclarationWizard({
   const [form, setForm] = useState<ClaimsDeclarationFormData>(EMPTY_CLAIMS_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<keyof typeof ERROR_MESSAGES | null>(null);
+  const [omittedFiles, setOmittedFiles] = useState<string[]>([]);
 
   const updateForm = (patch: Partial<ClaimsDeclarationFormData>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -30,10 +41,18 @@ export function ClaimsDeclarationWizard({
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setError(null);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const result = await submitClaimAction(await buildClaimFormData(form));
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOmittedFiles(result.omittedFiles);
       setSubmitted(true);
       toast.success("Votre déclaration de sinistre a été envoyée.");
+    } catch {
+      setError("NOT_SENT");
     } finally {
       setIsSubmitting(false);
     }
@@ -49,6 +68,15 @@ export function ClaimsDeclarationWizard({
           Merci. Notre équipe a bien reçu votre déclaration et vous recontactera
           sous 24 h ouvrées.
         </p>
+        {omittedFiles.length > 0 && (
+          <p role="alert" className="mx-auto mt-3 max-w-md text-sm text-red-600">
+            Ces pièces n&apos;ont pas pu être jointes : {omittedFiles.join(", ")}. Envoyez-les à{" "}
+            <a href={`mailto:${QUOTE_PORTAL_SUPPORT.email}`} className="font-semibold underline">
+              {QUOTE_PORTAL_SUPPORT.email}
+            </a>
+            .
+          </p>
+        )}
         <button
           type="button"
           className="mt-6 rounded-lg bg-brand-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
@@ -80,6 +108,16 @@ export function ClaimsDeclarationWizard({
           onSubmit={handleSubmit}
           isSubmitting={isSubmitting}
         />
+      )}
+      {error && step === CLAIMS_FLOW_STEP.DETAILS && (
+        <p role="alert" className="mt-4 text-sm text-red-600">
+          {ERROR_MESSAGES[error]} Si le problème continue, appelez le{" "}
+          <span className="font-semibold">{QUOTE_PORTAL_SUPPORT.phone}</span> ou écrivez à{" "}
+          <a href={`mailto:${QUOTE_PORTAL_SUPPORT.email}`} className="font-semibold underline">
+            {QUOTE_PORTAL_SUPPORT.email}
+          </a>
+          .
+        </p>
       )}
     </>
   );

@@ -1,5 +1,7 @@
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import type { Row } from "@/server/email/email-layout";
+
 import { BRAND_COLORS, COMPANY, type Company } from "./company";
 import { toPdfText } from "./pdf-text";
 
@@ -88,6 +90,21 @@ export function PdfLine({
     <View style={pdfStyles.line} wrap={wrap}>
       <Text style={pdfStyles.label}>{toPdfText(label)}</Text>
       <Text style={pdfStyles.value}>{value.split(/\r?\n/).map(toPdfText).join("\n")}</Text>
+    </View>
+  );
+}
+
+/** Only a description can be longer than a page: the rest is never cut. */
+const isLong = (value: string) => value.length > 500;
+
+/** A title and its lines, kept together on one page unless a value is long. */
+export function PdfSection({ title, rows }: { title: string; rows: Row[] }) {
+  return (
+    <View style={pdfStyles.section} wrap={rows.some(([, value]) => isLong(value))}>
+      <Text style={pdfStyles.sectionTitle}>{title}</Text>
+      {rows.map(([label, value], index) => (
+        <PdfLine key={index} label={label} value={value} wrap={isLong(value)} />
+      ))}
     </View>
   );
 }

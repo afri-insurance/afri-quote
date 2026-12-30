@@ -132,13 +132,31 @@ describe("checkPayment", () => {
   });
 
   it("marks the payment failed when Smobilpay says so", async () => {
-    const fake = createFake({ provider: { ...PAID_BY_PROVIDER, status: "ERRORED" } });
+    const fake = createFake({
+      provider: { ...PAID_BY_PROVIDER, status: "ERRORED", errorCode: 703108 },
+    });
 
-    expect(await check(fake)).toEqual({ ok: true, state: "FAILED" });
+    expect(await check(fake)).toEqual({ ok: true, state: "FAILED", errorCode: 703108 });
     expect(fake.failed).toEqual([
       { paymentId: "pay-1", subscriptionId: "sub-1", providerStatus: "ERRORED" },
     ]);
     expect(fake.paid).toHaveLength(0);
+  });
+
+  it.each([undefined, null, 0, "", "text"])(
+    "gives no reason when Smobilpay sends the error code %o",
+    async (errorCode) => {
+      const fake = createFake({ provider: { ...PAID_BY_PROVIDER, status: "ERRORED", errorCode } });
+      expect(await check(fake)).toEqual({ ok: true, state: "FAILED", errorCode: null });
+    },
+  );
+
+  it("never takes an error code alone for a failure", async () => {
+    const fake = createFake({
+      provider: { ...PAID_BY_PROVIDER, status: "PENDING", errorCode: 703108 },
+    });
+    expect(await check(fake)).toEqual({ ok: true, state: "PENDING" });
+    expect(fake.failed).toHaveLength(0);
   });
 
   it("keeps waiting while Smobilpay has no final answer", async () => {

@@ -1,6 +1,7 @@
 import {
   classifyProviderStatus,
   PAYMENT_REVIEW_AFTER_MS,
+  readProviderErrorCode,
 } from "@/server/subscription/payment/payment-rules";
 
 /** The part of a Smobilpay transaction that we read. */
@@ -60,7 +61,7 @@ export function checkTravelPayment(
         outcome: "FAILED",
         ptn,
         providerStatus,
-        errorCode: readErrorCode(transaction.errorCode),
+        errorCode: readProviderErrorCode(transaction.errorCode),
       };
     }
     // With a ptn, Smobilpay already holds the amount that we asked for.
@@ -74,13 +75,7 @@ export function checkTravelPayment(
   const waitedMs = now.getTime() - order.createdAt.getTime();
   return waitedMs >= PAYMENT_REVIEW_AFTER_MS
     ? { outcome: "REVIEW", reason: "TOO_LONG" }
-    : { outcome: "PENDING", errorCode: readErrorCode(transaction?.errorCode) };
-}
-
-/** Smobilpay sends 0, or nothing, when there is no error. */
-function readErrorCode(value: unknown): number | null {
-  const code = Number(value);
-  return Number.isInteger(code) && code > 0 ? code : null;
+    : { outcome: "PENDING", errorCode: readProviderErrorCode(transaction?.errorCode) };
 }
 
 /** The travel site has always accepted DEBITED as paid, like SUCCESS. */

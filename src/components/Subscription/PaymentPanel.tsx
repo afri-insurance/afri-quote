@@ -12,6 +12,7 @@ import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { getPaymentInitiatedMessage } from "@/lib/errorCode";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import {
+  failedPaymentMessage,
   type InitialPaymentState,
   mayAlreadyBePaying,
   PAYMENT_CHANNEL_OPTIONS,
@@ -170,7 +171,7 @@ export function PaymentPanel({ subscriptionId, premiumAmount, initialState }: Pa
     startError ??
     (isFollowing && check?.ok
       ? check.state === "FAILED"
-        ? "Le paiement n'a pas abouti. Vous pouvez réessayer."
+        ? failedPaymentMessage(check.errorCode)
         : "Aucun paiement n'est en cours. Vous pouvez réessayer."
       : null);
   const canPay = channel !== "" && cleanCameroonMobile(phone) !== null && !isStarting;

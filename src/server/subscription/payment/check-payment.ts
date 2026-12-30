@@ -1,5 +1,5 @@
 import type { SubscriptionStatus } from "../statuses";
-import { decidePaymentOutcome } from "./payment-rules";
+import { decidePaymentOutcome, readProviderErrorCode } from "./payment-rules";
 
 /** Longest id accepted (size of the database column). */
 const MAX_ID_LENGTH = 191;
@@ -30,6 +30,8 @@ export interface ProviderPayment {
   /** Our reference ("trid") as returned by Smobilpay. */
   reference: unknown;
   ptn: unknown;
+  /** Why the payment failed, when Smobilpay says it. */
+  errorCode?: unknown;
 }
 
 /**
@@ -77,8 +79,13 @@ export interface CheckPaymentDependencies extends SettlePaymentDependencies {
 
 export type PaymentState = "NOT_STARTED" | "PENDING" | "PAID" | "FAILED" | "REVIEW";
 
+/** The error code tells the customer why the payment failed. It decides nothing and is not saved. */
+export type SettledPayment =
+  | { state: Exclude<PaymentState, "FAILED"> }
+  | { state: "FAILED"; errorCode: number | null };
+
 export type CheckPaymentResult =
-  | { ok: true; state: PaymentState }
+  | ({ ok: true } & SettledPayment)
   | { ok: false; error: "NOT_SIGNED_IN" | "NOT_FOUND" };
 
 function toProviderStatus(status: unknown): string | null {
@@ -126,7 +133,7 @@ export async function checkPayment(
   }
   return {
     ok: true,
-    state: await settlePendingPayment(dependencies, { ...payment, subscriptionId }),
+    ...(await settlePendingPayment(dependencies, { ...payment, subscriptionId })),
   };
 }
 
@@ -140,7 +147,7 @@ export async function settlePendingPayment(
   payment: Pick<OpenPayment, "paymentId" | "amount" | "ptn" | "createdAt"> & {
     subscriptionId: string;
   },
-): Promise<PaymentState> {
+): Promise<SettledPayment> {
   const { subscriptionId } = payment;
   const provider = await dependencies.verify({
     ptn: payment.ptn,
@@ -168,7 +175,7 @@ export async function settlePendingPayment(
         providerStatus,
       });
       // Not saved: something changed meanwhile; the next check reads the new state.
-      return saved ? "PAID" : "PENDING";
+      return { state: saved ? "PAID" : "PENDING" };
     }
     case "FAILED": {
       const saved = await dependencies.store.markFailed({
@@ -176,7 +183,9 @@ export async function settlePendingPayment(
         subscriptionId,
         providerStatus,
       });
-      return saved ? "FAILED" : "PENDING";
+      return saved
+        ? { state: "FAILED", errorCode: readProviderErrorCode(provider?.errorCode) }
+        : { state: "PENDING" };
     }
     case "REVIEW":
       await dependencies.store.markForReview({
@@ -184,8 +193,8 @@ export async function settlePendingPayment(
         reason: decision.reason,
         providerStatus,
       });
-      return "REVIEW";
+      return { state: "REVIEW" };
     case "PENDING":
-      return "PENDING";
+      return { state: "PENDING" };
   }
 }

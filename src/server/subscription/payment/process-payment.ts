@@ -63,7 +63,7 @@ export async function advanceSubscriptionPayment(
   ) {
     return null;
   }
-  return settlePendingPayment(dependencies, payment);
+  return (await settlePendingPayment(dependencies, payment)).state;
 }
 
 export interface NotifyPaymentDependencies {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  failedPaymentMessage,
   initialPaymentState,
   mayAlreadyBePaying,
   PAYMENT_CHANNEL_OPTIONS,
@@ -35,8 +36,12 @@ describe("shouldKeepChecking", () => {
     expect(shouldKeepChecking({ ok: true, state: "PENDING" })).toBe(true);
   });
 
-  it.each(["NOT_STARTED", "PAID", "FAILED", "REVIEW"] as const)("stops on %s", (state) => {
+  it.each(["NOT_STARTED", "PAID", "REVIEW"] as const)("stops on %s", (state) => {
     expect(shouldKeepChecking({ ok: true, state })).toBe(false);
+  });
+
+  it("stops on FAILED", () => {
+    expect(shouldKeepChecking({ ok: true, state: "FAILED", errorCode: 703108 })).toBe(false);
   });
 
   it.each(["NOT_SIGNED_IN", "NOT_FOUND"] as const)("stops on the error %s", (error) => {
@@ -58,6 +63,20 @@ describe("mayAlreadyBePaying", () => {
       expect(mayAlreadyBePaying(error)).toBe(false);
     },
   );
+});
+
+describe("failedPaymentMessage", () => {
+  it.each([
+    [703108, "Le compte émetteur n'a pas suffisamment de fonds pour cette transaction."],
+    [703202, "Le client a refusé ou rejeté le paiement."],
+  ])("gives the operator's reason for the code %d", (code, reason) => {
+    expect(failedPaymentMessage(code)).toContain(reason);
+    expect(failedPaymentMessage(code)).toMatch(/ Vous pouvez réessayer\.$/);
+  });
+
+  it.each([null, 999999])("stays general for the code %o", (code) => {
+    expect(failedPaymentMessage(code)).toBe("Le paiement n'a pas abouti. Vous pouvez réessayer.");
+  });
 });
 
 describe("startPaymentErrorMessage", () => {

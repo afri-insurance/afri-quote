@@ -1,4 +1,4 @@
-import { PAYMENT_NOT_STARTED_MESSAGE } from "@/lib/errorCode";
+import { getS3pErrorMessage, PAYMENT_NOT_STARTED_MESSAGE } from "@/lib/errorCode";
 import type {
   CheckPaymentResult,
   PaymentState,
@@ -43,6 +43,11 @@ export function shouldKeepChecking(result: CheckPaymentResult | undefined): bool
  */
 export function mayAlreadyBePaying(error: StartPaymentError): boolean {
   return error === "PAYMENT_IN_PROGRESS" || error === "CONFLICT";
+}
+
+/** Why a payment failed, as on the travel site. Without a known code, the message stays general. */
+export function failedPaymentMessage(errorCode: number | null): string {
+  return `${getS3pErrorMessage(errorCode, "Le paiement n'a pas abouti.")} Vous pouvez réessayer.`;
 }
 
 /** Message shown to the customer when the payment could not start. */

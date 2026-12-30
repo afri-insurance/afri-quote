@@ -75,7 +75,7 @@ describe("sendClaim", () => {
   it("sends every field to the claims team", async () => {
     expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
 
-    const { to, subject, text } = sentEmail();
+    const { to, subject, text, html } = sentEmail();
     expect(to).toBe(TO);
     expect(subject).toBe("Déclaration de sinistre — TEST Awa Ngono");
     const inPdf = renderPdf.mock.calls[0]![0].sections.flatMap(({ rows }) => rows).join("\n");
@@ -86,6 +86,7 @@ describe("sendClaim", () => {
       expect(inPdf).toContain(shown);
     }
     expect(text).toContain("Assureur adverse : Assurances & Réassurance Africaines (AREA)");
+    expect(html).toContain("Assurances &amp; Réassurance Africaines (AREA)");
     expect(inPdf).toContain("Assureur adverse,Assurances & Réassurance Africaines (AREA)");
     expect(text).toContain("N° d'attestation d'assurance : ATT-42");
   });

@@ -66,6 +66,7 @@ const SUMMARY_FIELDS: readonly ClaimTextField[] = [
   "incidentPlace",
   "vehiclePlate",
   "policyNumber",
+  "adverseInsurer",
   "injuredCount",
   "deceasedCount",
 ];

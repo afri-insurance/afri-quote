@@ -1,3 +1,4 @@
+import { readBotCheck } from "@/lib/claims/bot-check";
 import {
   CLAIM_DOCUMENTS,
   CLAIM_FILE_EXTENSIONS,
@@ -50,7 +51,10 @@ export interface SendClaimDependencies {
 }
 
 export type SendClaimResult =
-  /** `omittedFiles`: files that the team did not get. */
+  /**
+   * `omittedFiles`: files that the team did not get. Also the answer to a robot,
+   * so that it does not learn that nothing was sent.
+   */
   | { ok: true; omittedFiles: string[] }
   | { ok: false; error: "INVALID_DATA" | "NOT_SENT" };
 
@@ -107,6 +111,15 @@ export async function sendClaim(
 ): Promise<SendClaimResult> {
   const { to, sendMail, describeError, logError } = dependencies;
   if (!(data instanceof FormData)) {
+    return { ok: false, error: "INVALID_DATA" };
+  }
+  const botCheck = readBotCheck(data);
+  if (botCheck === "TRAP_FILLED" || botCheck === "TOO_FAST") {
+    logError(`[claims] A submission was ignored, it looks like a robot: ${botCheck}.`);
+    return { ok: true, omittedFiles: [] };
+  }
+  // Not silent: it could be a customer with a page opened before an update.
+  if (botCheck === "MISSING") {
     return { ok: false, error: "INVALID_DATA" };
   }
   const texts = readTexts(data);

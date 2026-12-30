@@ -1,5 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TrapField } from "@/components/Claims/sections/TrapField";
+import { appendBotCheck, MIN_FILL_TIME_MS } from "@/lib/claims/bot-check";
 import { MAX_CLAIM_FILES_BYTES } from "@/lib/claims/claim-files";
 import { buildClaimFormData } from "@/lib/claims/claim-form-data";
 import { QUOTE_PORTAL_SUPPORT } from "@/lib/constants/quote-portal";
@@ -38,6 +42,13 @@ const FORM: ClaimsDeclarationFormData = {
   vehicleRegistration: null,
 };
 
+/** What the form sends. By default, filled in by a person. */
+async function buildData(form: ClaimsDeclarationFormData, botCheck = {}): Promise<FormData> {
+  const data = await buildClaimFormData(form);
+  appendBotCheck(data, { trap: "", elapsedMs: 60_000, ...botCheck });
+  return data;
+}
+
 const sendMail = vi.fn<(email: Email) => Promise<void>>();
 const logError = vi.fn<(message: string) => void>();
 const renderPdf = vi.fn<(claim: ClaimContent, logo: Buffer) => Promise<Buffer>>();
@@ -68,7 +79,7 @@ const send = (data: unknown, to: string | null = TO) =>
     data,
   );
 const sendForm = async (changes: Partial<ClaimsDeclarationFormData> = {}) =>
-  send(await buildClaimFormData({ ...FORM, ...changes }));
+  send(await buildData({ ...FORM, ...changes }));
 const sentEmail = () => sendMail.mock.calls[0]![0];
 
 beforeEach(() => {
@@ -200,7 +211,7 @@ describe("sendClaim", () => {
   });
 
   it("checks the size and the type again on the server", async () => {
-    const data = await buildClaimFormData({ ...FORM, photos: [] });
+    const data = await buildData({ ...FORM, photos: [] });
     data.append("photos", file("a.jpg", "image/jpeg", new Uint8Array(MAX_CLAIM_FILES_BYTES + 1)));
     data.append("photos", file("virus.exe", "application/x-msdownload"));
     data.append("photos", file("page.svg", "image/svg+xml"));
@@ -213,7 +224,7 @@ describe("sendClaim", () => {
   });
 
   it("never says that it was sent when no address is set", async () => {
-    const data = await buildClaimFormData(FORM);
+    const data = await buildData(FORM);
     expect(await send(data, null)).toEqual({ ok: false, error: "NOT_SENT" });
     expect(sendMail).not.toHaveBeenCalled();
     expect(logError).toHaveBeenCalledOnce();
@@ -298,5 +309,41 @@ describe("acknowledgment to the customer", () => {
     const { text, html } = sendMail.mock.calls[1]![0];
     expect(html).not.toContain("<img src=x>");
     expect(text).not.toContain("x".repeat(81));
+  });
+});
+
+describe("protection against robots", () => {
+  it.each([
+    ["the trap is filled in", { trap: "https://spam.example" }, "TRAP_FILLED"],
+    ["it is sent too fast", { elapsedMs: MIN_FILL_TIME_MS - 1 }, "TOO_FAST"],
+    ["the time is negative", { elapsedMs: -5000 }, "TOO_FAST"],
+  ])("sends no email when %s, and does not say so", async (_label, botCheck, reason) => {
+    expect(await send(await buildData(FORM, botCheck))).toEqual({ ok: true, omittedFiles: [] });
+    await runDeferred();
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(renderPdf).not.toHaveBeenCalled();
+    expect(logError.mock.calls).toEqual([
+      [`[claims] A submission was ignored, it looks like a robot: ${reason}.`],
+    ]);
+  });
+
+  it("accepts a person, from the shortest time allowed", async () => {
+    await send(await buildData(FORM, { elapsedMs: MIN_FILL_TIME_MS }));
+    await runDeferred();
+    expect(sendMail).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([null, "", "soon"])("refuses openly a request with the time %o", async (elapsed) => {
+    const data = await buildClaimFormData(FORM);
+    if (elapsed !== null) data.append("elapsedMs", elapsed);
+    expect(await send(data)).toEqual({ ok: false, error: "INVALID_DATA" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("hides the trap from people, screen readers, the keyboard and autofill", () => {
+    const html = renderToStaticMarkup(createElement(TrapField));
+    expect(html).toMatch(/^<div aria-hidden="true"/);
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('autoComplete="off"');
   });
 });

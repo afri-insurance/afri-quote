@@ -47,6 +47,8 @@ export default async function SubscriptionPaymentPage({
     redirect(detailsPage);
   }
 
+  const product = getProduct(subscription.productId);
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <QuotePageLayout
@@ -60,8 +62,9 @@ export default async function SubscriptionPaymentPage({
         }
         aside={
           <SubscriptionSummaryAside
-            productName={getProduct(subscription.productId)?.name ?? subscription.productId}
+            productName={product?.name ?? subscription.productId}
             lines={describeSelection(subscription.productId, subscription.selection) ?? []}
+            premiumLabel={product?.premiumLabel}
             premiumAmount={subscription.premiumAmount}
           />
         }

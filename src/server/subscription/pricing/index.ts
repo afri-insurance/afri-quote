@@ -1,9 +1,11 @@
+import { priceEtudes } from "./etudes";
 import { priceHemle } from "./hemle";
 import type { PricedSelection, ProductPricer } from "./types";
 
 /** Pricing function of each product, by product id. */
 const PRICERS: ReadonlyMap<string, ProductPricer> = new Map([
   ["hemle", priceHemle],
+  ["etudes", priceEtudes],
 ]);
 
 /**

@@ -8,9 +8,10 @@ import { QuotePageLayout } from "@/components/Quote/layout/QuotePageLayout";
 import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
 import { InsuredPersonsForm } from "@/components/Subscription/InsuredPersonsForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
-import { ageHint } from "@/lib/subscription/person-form-text";
+import { ageHint, roleTitle } from "@/lib/subscription/person-form-text";
 import { SUBSCRIPTION_STEP_LABELS } from "@/lib/subscription/subscription-display";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
+import { getAgeRules } from "@/server/subscription/persons/age-rules";
 import { getRequiredRoles } from "@/server/subscription/persons/required-roles";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
 import { getProduct } from "@/server/subscription/products";
@@ -70,6 +71,7 @@ export default async function SubscriptionPage({
   const product = getProduct(subscription.productId);
   const summary = describeSelection(subscription.productId, subscription.selection) ?? [];
   const roles = getRequiredRoles(subscription.productId, subscription.selection) ?? [];
+  const ageRules = product ? getAgeRules(product, subscription.selection) : {};
   const isEditable =
     subscription.status === "DRAFT" || subscription.status === "DETAILS_COMPLETED";
 
@@ -107,6 +109,7 @@ export default async function SubscriptionPage({
           <SubscriptionSummaryAside
             productName={product?.name ?? subscription.productId}
             lines={summary}
+            premiumLabel={product?.premiumLabel}
             premiumAmount={subscription.premiumAmount}
           />
         }
@@ -118,8 +121,10 @@ export default async function SubscriptionPage({
               subscriptionId={subscription.id}
               blocks={roles.map((role) => ({
                 role,
-                ageHint: ageHint(product?.ageRules[role]),
+                title: roleTitle(role, product?.beneficiaryRole),
+                ageHint: ageHint(ageRules[role]),
               }))}
+              asksBeneficiaries={!product?.beneficiaryRole}
               initialValues={initialValues}
               initialBeneficiaries={subscription.beneficiaries.map((beneficiary) => ({
                 ...beneficiary,

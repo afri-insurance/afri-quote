@@ -7,8 +7,10 @@ import {
   ETUDE_ENFANT_DUREES_SERVICE,
   ETUDE_ENFANT_PAIEMENT_MAX,
   ETUDE_ENFANT_PAIEMENT_MIN,
+  ETUDE_ENFANT_RENTE_REFERENCE,
 } from "@/lib/etudes/etude-enfant-bareme";
 import type {
+  EtudesQuoteBreakdown,
   EtudesQuoteCalculation,
   EtudesQuoteErrorCode,
   EtudesQuoteFormInput,
@@ -39,11 +41,15 @@ function fail(
   return { ok: false, error: { code, message } };
 }
 
-/** Reads the monthly contribution in the official rate table. */
+/**
+ * Reads the monthly contribution in the official rate table, in proportion to
+ * the annuity (the table is for 1 000 000 FCFA), rounded to the nearest franc.
+ */
 export function calculateEtudesQuote(
   input: EtudesQuoteFormInput,
 ): EtudesQuoteCalculation {
   const { age, duree_paiement, duree_service } = input;
+  const rente = input.rente_annuelle ?? DATA.rente_annuelle;
 
   if (!isValidAge(age)) {
     return fail(
@@ -77,6 +83,10 @@ export function calculateEtudesQuote(
     );
   }
 
+  if (!Number.isInteger(rente) || rente <= 0) {
+    return fail("INVALID_RENTE", "Le montant de la rente annuelle n'est pas valide.");
+  }
+
   return {
     ok: true,
     quote: {
@@ -86,11 +96,20 @@ export function calculateEtudesQuote(
         age,
         duree_paiement,
         duree_service,
-        rente_annuelle: DATA.rente_annuelle,
-        cotisation_mensuelle: cotisationMensuelle,
+        rente_annuelle: rente,
+        cotisation_mensuelle: Math.round(
+          (cotisationMensuelle * rente) / ETUDE_ENFANT_RENTE_REFERENCE,
+        ),
       },
     },
   };
+}
+
+/** What the customer pays online: the contributions of the first year. */
+export function getEtudesFirstAnnualContribution({
+  cotisation_mensuelle,
+}: Pick<EtudesQuoteBreakdown, "cotisation_mensuelle">): number {
+  return 12 * cotisation_mensuelle;
 }
 
 export function formatEtudesYears(years: number): string {

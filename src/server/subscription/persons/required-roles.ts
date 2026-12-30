@@ -1,4 +1,5 @@
 import { readField } from "../read-field";
+import { readEtudesSelection } from "../products/etudes-selection";
 import type { InsuredRole } from "../products/types";
 
 /** Persons covered by each Afri Hemlé formula (sales sheet). */
@@ -23,10 +24,18 @@ function hemleRequiredRoles(selection: unknown): InsuredRole[] | null {
   return withChild ? [...roles, "CHILD"] : [...roles];
 }
 
+/** Afrikids Etudes: the insured parent or guardian, and the child. */
+function etudesRequiredRoles(selection: unknown): InsuredRole[] | null {
+  return readEtudesSelection(selection) ? ["POLICYHOLDER", "CHILD"] : null;
+}
+
 const REQUIRED_ROLES: ReadonlyMap<
   string,
   (selection: unknown) => InsuredRole[] | null
-> = new Map([["hemle", hemleRequiredRoles]]);
+> = new Map([
+  ["hemle", hemleRequiredRoles],
+  ["etudes", etudesRequiredRoles],
+]);
 
 /**
  * Persons the customer must fill in, from the product and the stored

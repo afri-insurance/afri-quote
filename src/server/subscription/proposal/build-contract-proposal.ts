@@ -4,8 +4,8 @@ import { formatBirthDate } from "@/lib/subscription/subscription-display";
 
 import type { SubscriptionPageData } from "../load-subscription-page";
 import type { SelectionLine } from "../pricing/describe-selection";
-import type { ProductConfig, ProposalSection } from "../products/types";
-import { ROLE_LABELS } from "../receipt/build-receipt";
+import type { ContractProposalConfig, ProductConfig, ProposalSection } from "../products/types";
+import { roleLabel } from "../receipt/build-receipt";
 import { type BuildReviewError, buildSubscriptionReview } from "../review/build-review";
 
 /** The contract proposal, ready to print. */
@@ -18,9 +18,10 @@ export interface ContractProposal {
   reference: string;
   editedOn: string;
   subscriber: SelectionLine[];
+  labels: ContractProposalConfig["labels"];
   /** Policyholder first, then spouse, parent and children. */
   insured: { roleLabel: string; fullName: string; birth: string; capital: string }[];
-  /** Then the heirs set by law, as in the official model. */
+  /** Then the heirs set by law, as in the official model of Hemlé. */
   beneficiaries: SelectionLine[];
   purpose: string;
   contractLife: readonly SelectionLine[];
@@ -47,7 +48,7 @@ export function buildContractProposal(
   product: ProductConfig | null,
   today: Date,
 ): BuildContractProposalResult {
-  const result = buildSubscriptionReview(subscription, product);
+  const result = buildSubscriptionReview(subscription, product, today);
   if (!result.ok) {
     return result;
   }
@@ -67,6 +68,24 @@ export function buildContractProposal(
 
   // The review puts the policyholder first.
   const subscriber = review.persons[0];
+  const beneficiaryRole = product?.beneficiaryRole;
+  const lines = review.persons.map((person) => ({
+    role: person.role,
+    roleLabel: roleLabel(person.role, beneficiaryRole),
+    fullName: `${person.lastName} ${person.firstName}`,
+    birth: `${formatBirthDate(person.birthDate)}\n${person.birthPlace}`,
+  }));
+  const beneficiaries = beneficiaryRole
+    ? lines
+        .filter((line) => line.role === beneficiaryRole)
+        .map((line) => ({ label: line.roleLabel, value: `${line.fullName}\n${line.birth}` }))
+    : [
+        ...review.beneficiaries.map((beneficiary) => ({
+          label: `${beneficiary.fullName} (${beneficiary.relationship})`,
+          value: `${beneficiary.sharePercent} %`,
+        })),
+        { label: "À défaut de bénéficiaire", value: DEFAULT_BENEFICIARIES },
+      ];
   return {
     ok: true,
     proposal: {
@@ -75,6 +94,7 @@ export function buildContractProposal(
       version: review.documents.proposalVersion,
       generalTermsVersion: review.documents.generalTermsVersion,
       sections: config.sections,
+      labels: config.labels,
       reference: review.subscriptionId,
       // Date in Cameroon, whatever the time zone of the server.
       editedOn: new Intl.DateTimeFormat("fr-FR", {
@@ -95,19 +115,13 @@ export function buildContractProposal(
         { label: "NIU", value: subscriber.taxId ?? NOT_PROVIDED },
         { label: "Profession", value: subscriber.occupation ?? NOT_PROVIDED },
       ],
-      insured: review.persons.map((person) => ({
-        roleLabel: ROLE_LABELS[person.role] ?? person.role,
-        fullName: `${person.lastName} ${person.firstName}`,
-        birth: `${formatBirthDate(person.birthDate)}\n${person.birthPlace}`,
-        capital: content.capitalByRole[person.role] ?? NOT_PROVIDED,
-      })),
-      beneficiaries: [
-        ...review.beneficiaries.map((beneficiary) => ({
-          label: `${beneficiary.fullName} (${beneficiary.relationship})`,
-          value: `${beneficiary.sharePercent} %`,
+      insured: lines
+        .filter((line) => line.role !== beneficiaryRole)
+        .map(({ role, ...line }) => ({
+          ...line,
+          capital: content.capitalByRole[role] ?? NOT_PROVIDED,
         })),
-        { label: "À défaut de bénéficiaire", value: DEFAULT_BENEFICIARIES },
-      ],
+      beneficiaries,
       purpose: config.purpose,
       contractLife: config.contractLife,
       guarantees: content.guarantees.map((guarantee) => ({

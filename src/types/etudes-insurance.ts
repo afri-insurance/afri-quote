@@ -16,6 +16,8 @@ export interface EtudesQuoteFormInput {
   duree_paiement: number;
   /** Number of years the annuity is paid to the child */
   duree_service: number;
+  /** Yearly annuity in FCFA. Without it: the one of the rate table. */
+  rente_annuelle?: number;
 }
 
 export interface EtudesQuoteBreakdown extends EtudesQuoteFormInput {
@@ -32,7 +34,8 @@ export interface EtudesQuoteResult {
 export type EtudesQuoteErrorCode =
   | "INVALID_AGE"
   | "INVALID_DUREE_PAIEMENT"
-  | "INVALID_DUREE_SERVICE";
+  | "INVALID_DUREE_SERVICE"
+  | "INVALID_RENTE";
 
 export interface EtudesQuoteError {
   code: EtudesQuoteErrorCode;

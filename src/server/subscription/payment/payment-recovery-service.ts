@@ -4,6 +4,7 @@ import { getSubscriptionAlertEmail } from "@/lib/env/server";
 import { sendMail } from "@/server/email/send-mail";
 import { describeError } from "@/server/travel/describe-error";
 
+import { BULLETIN_FILENAME, renderBulletin } from "../bulletin/render-bulletin";
 import {
   GENERAL_TERMS_FILENAME,
   readGeneralTerms,
@@ -65,7 +66,15 @@ export const paymentRecoveryDependencies: AdvancePaymentDependencies &
     sendCustomerConfirmation(confirmationDependencies, payment.paymentId),
   sendStaffNotification: (payment) =>
     sendStaffNotification(
-      { ...confirmationDependencies, staffEmail: getSubscriptionAlertEmail() },
+      {
+        ...confirmationDependencies,
+        staffEmail: getSubscriptionAlertEmail(),
+        attachBulletin: async (bulletin) => ({
+          filename: BULLETIN_FILENAME,
+          content: await renderBulletin(bulletin),
+          contentType: "application/pdf",
+        }),
+      },
       payment.paymentId,
     ),
   describeError,

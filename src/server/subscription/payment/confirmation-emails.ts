@@ -1,6 +1,4 @@
-import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
-import { formatBirthDate } from "@/lib/subscription/subscription-display";
 import {
   buildEmailHtml,
   escapeHtml,
@@ -13,14 +11,13 @@ import {
 } from "@/server/email/email-layout";
 import type { Email, EmailAttachment } from "@/server/email/send-mail";
 
+import { type Bulletin, buildBulletin } from "../bulletin/build-bulletin";
 import {
   buildReceipt,
   type PaidSubscription,
   type Receipt,
 } from "../receipt/build-receipt";
 import { COMPANY } from "../receipt/company";
-
-const NOT_GIVEN = "non renseigné";
 
 function subscriptionRows(receipt: Receipt): Row[] {
   return [
@@ -86,63 +83,22 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
   };
 }
 
-/** Everything the staff needs to issue the contract in the internal software. */
-export function buildStaffEmail(
-  subscription: PaidSubscription,
-  receipt: Receipt,
-): Omit<Email, "to" | "attachments"> {
-  const { policyholder } = receipt;
+/** Short on purpose: the details are in the attached PDF. */
+export function buildStaffEmail(receipt: Receipt): Omit<Email, "to" | "attachments"> {
+  const { firstName, lastName } = receipt.policyholder;
   return {
     subject: `[CONTRAT À ÉTABLIR] ${receipt.productName} - souscription ${receipt.reference}`,
     text: [
       "Une souscription en ligne est payée. Le contrat est promis au client sous 48 heures.",
       "",
-      "SOUSCRIPTION",
       ...toText([
-        ...subscriptionRows(receipt),
-        ...receipt.contractLines.map((line): Row => [line.label, line.value]),
+        ["Produit", receipt.productName],
+        ["Souscripteur", `${firstName} ${lastName}`],
+        ["Prime payée", receipt.amount],
       ]),
       "",
-      "SOUSCRIPTEUR",
-      ...toText([
-        ["Prénom", policyholder.firstName],
-        ["Nom", policyholder.lastName],
-        ["Date de naissance", formatBirthDate(policyholder.birthDate)],
-        ["Lieu de naissance", policyholder.birthPlace ?? NOT_GIVEN],
-        ["Téléphone", policyholder.phone ?? NOT_GIVEN],
-        ["Numéro de CNI ou de passeport", policyholder.idDocumentNumber ?? NOT_GIVEN],
-        ["NIU", policyholder.taxId ?? NOT_GIVEN],
-        ["Adresse", policyholder.address ?? NOT_GIVEN],
-        ["Profession", policyholder.occupation ?? NOT_GIVEN],
-        ["Email", subscription.customerEmail ?? NOT_GIVEN],
-      ]),
-      "",
-      "PERSONNES ASSURÉES",
-      ...toText(
-        receipt.persons.map((person): Row => [
-          person.roleLabel,
-          `${person.fullName}, date de naissance ${formatBirthDate(person.birthDate)}, lieu de naissance ${person.birthPlace ?? NOT_GIVEN}`,
-        ]),
-      ),
-      "",
-      "BÉNÉFICIAIRES EN CAS DE DÉCÈS",
-      ...(subscription.beneficiaries.length === 0
-        ? [`Aucun bénéficiaire désigné : ${DEFAULT_BENEFICIARIES}.`]
-        : toText(
-            subscription.beneficiaries.map((beneficiary): Row => [
-              `${beneficiary.fullName} (${beneficiary.relationship})`,
-              `${beneficiary.sharePercent} %`,
-            ]),
-          )),
-      "",
-      "PAIEMENT",
-      ...toText([...paymentRows(receipt), ["Téléphone qui a payé", subscription.paymentPhone]]),
-      "",
-      "À faire :",
-      "1. Établissez le contrat dans le logiciel interne.",
-      "2. Envoyez-le au client par email, à l'adresse ci-dessus, avec les conditions générales.",
-      "",
-      "Le reçu de paiement et les conditions générales acceptées par le client sont joints à cet email.",
+      "Tous les détails et les étapes à suivre sont dans le bulletin de souscription joint (PDF).",
+      "Le reçu de paiement et les conditions générales acceptées par le client sont aussi joints.",
     ].join("\n"),
   };
 }
@@ -157,6 +113,13 @@ export interface ConfirmationDependencies {
   sendMail: (email: Email) => Promise<void>;
   /** Technical message for the server logs. Never contains personal data. */
   log: (message: string) => void;
+}
+
+export interface StaffNotificationDependencies extends ConfirmationDependencies {
+  /** Null while the mailbox is not set. */
+  staffEmail: string | null;
+  /** The details of the subscription as a PDF. */
+  attachBulletin: (bulletin: Bulletin) => Promise<EmailAttachment>;
 }
 
 async function loadPaid(
@@ -202,7 +165,7 @@ export async function sendCustomerConfirmation(
  * sent" so that it leaves once the address is set. Returns true if sent.
  */
 export async function sendStaffNotification(
-  dependencies: ConfirmationDependencies & { staffEmail: string | null },
+  dependencies: StaffNotificationDependencies,
   paymentId: string,
 ): Promise<boolean> {
   if (!dependencies.staffEmail) {
@@ -215,8 +178,9 @@ export async function sendStaffNotification(
   const receipt = buildReceipt(subscription);
   await dependencies.sendMail({
     to: dependencies.staffEmail,
-    ...buildStaffEmail(subscription, receipt),
+    ...buildStaffEmail(receipt),
     attachments: [
+      await dependencies.attachBulletin(buildBulletin(subscription, receipt)),
       await dependencies.attachReceipt(receipt),
       await dependencies.attachGeneralTerms(subscription),
     ],

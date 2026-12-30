@@ -6,7 +6,7 @@ import Label from "@/components/form/Label";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { AlertTriangleIcon } from "lucide-react";
-import { isClaimPhoneValid } from "@/lib/claims/claim-form-data";
+import { isClaimEmailValid, isClaimPhoneValid } from "@/lib/claims/claim-form-data";
 import type { ClaimsDeclarationFormData } from "@/types/claims";
 
 interface ClaimsFormStep1Props {
@@ -17,7 +17,7 @@ interface ClaimsFormStep1Props {
 
 /** Empty is fine: the email is optional. */
 function isContactEmailValid(email: string): boolean {
-  return email.trim() === "" || /^\S+@\S+\.\S+$/.test(email.trim());
+  return email.trim() === "" || isClaimEmailValid(email.trim());
 }
 
 function isStep1Valid(form: ClaimsDeclarationFormData): boolean {

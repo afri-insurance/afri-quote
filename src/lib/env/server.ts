@@ -106,6 +106,11 @@ export function getSignatureCodeSecret(): string {
   return secret;
 }
 
+/** Mailbox of the claims team, or null if it is not set. Never sent to the browser. */
+export function getClaimsAlertEmail(): string | null {
+  return process.env.CLAIMS_ALERT_EMAIL?.trim() || null;
+}
+
 /** Staff mailbox for the online subscription alerts, or null: the alerts are then turned off. */
 export function getSubscriptionAlertEmail(): string | null {
   return process.env.SUBSCRIPTION_ALERT_EMAIL?.trim() || null;

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { Email } from "@/server/email/send-mail";
 import {
   buildCustomerEmail,
   buildStaffEmail,
-  type Email,
   sendCustomerConfirmation,
   sendStaffNotification,
 } from "@/server/subscription/payment/confirmation-emails";

@@ -7,6 +7,7 @@ import Label from "@/components/form/Label";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { FileWarningIcon } from "lucide-react";
+import { CLAIM_CERTIFICATE_ACCEPT, CLAIM_PHOTO_ACCEPT } from "@/lib/claims/claim-files";
 import type { ClaimsDeclarationFormData } from "@/types/claims";
 
 interface ClaimsFormStep2Props {
@@ -27,6 +28,7 @@ function isStep2Valid(form: ClaimsDeclarationFormData): boolean {
     form.damageAdverseVehicle.trim() !== "" &&
     form.injuredCount.trim() !== "" &&
     form.deceasedCount.trim() !== "" &&
+    form.insuranceCertificateNumber.trim() !== "" &&
     form.photos.length > 0 &&
     form.insuranceCertificate != null
   );
@@ -69,7 +71,7 @@ export function ClaimsFormStep2({
                 />
               </div>
               <div>
-                <Label htmlFor="claims-adverse-insurer">Assureur</Label>
+                <Label htmlFor="claims-adverse-insurer">Assureur adverse</Label>
                 <InputField
                   id="claims-adverse-insurer"
                   value={form.adverseInsurer}
@@ -150,7 +152,7 @@ export function ClaimsFormStep2({
               id="claims-photos"
               className="bg-white"
               multiple
-              accept="image/*"
+              accept={CLAIM_PHOTO_ACCEPT}
               onChange={(e) => {
                 const files = e.target.files ? Array.from(e.target.files) : [];
                 onChange({ photos: files });
@@ -170,11 +172,26 @@ export function ClaimsFormStep2({
           </div>
 
           <div className="sm:col-span-2">
-            <Label htmlFor="claims-certificate">Attestation d&apos;assurance</Label>
+            <Label htmlFor="claims-certificate-number">
+              Numéro d&apos;attestation d&apos;assurance
+            </Label>
+            <InputField
+              id="claims-certificate-number"
+              value={form.insuranceCertificateNumber}
+              onChange={(e) => onChange({ insuranceCertificateNumber: e.target.value })}
+              placeholder="Numéro inscrit sur l'attestation"
+              className="border bg-white"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <Label htmlFor="claims-certificate">
+              Attestation d&apos;assurance (document)
+            </Label>
             <FileInput
               id="claims-certificate"
               className="bg-white"
-              accept="image/*,.pdf,application/pdf"
+              accept={CLAIM_CERTIFICATE_ACCEPT}
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
                 onChange({ insuranceCertificate: file });

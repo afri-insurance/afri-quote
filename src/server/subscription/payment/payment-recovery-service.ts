@@ -1,8 +1,7 @@
 import "server-only";
 
-import nodemailer from "nodemailer";
-
 import { getSubscriptionAlertEmail } from "@/lib/env/server";
+import { sendMail } from "@/server/email/send-mail";
 import { describeError } from "@/server/travel/describe-error";
 
 import {
@@ -14,7 +13,6 @@ import { findPaidSubscriptionByPayment } from "../receipt/prisma-receipt-store";
 import { readLogo, RECEIPT_FILENAME, renderReceipt } from "../receipt/render-receipt";
 import {
   type ConfirmationDependencies,
-  type Email,
   sendCustomerConfirmation,
   sendStaffNotification,
 } from "./confirmation-emails";
@@ -30,24 +28,6 @@ import {
 } from "./process-payment";
 import { sendReviewAlert } from "./review-alert";
 import { verifyWithSmobilpay } from "./smobilpay-verifier";
-
-/** Same mail account as the other emails of the website. */
-async function sendMail(email: Email): Promise<void> {
-  const transport = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: {
-      user: process.env.EMAIL_SERVER_USER,
-      pass: process.env.EMAIL_SERVER_PASSWORD,
-    },
-    // Give up quickly: the payment is locked while its email leaves.
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  });
-  await transport.sendMail({ from: process.env.EMAIL_FROM, ...email });
-}
 
 const log = (message: string) => console.warn(message);
 

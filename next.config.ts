@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Claim declarations carry photos. Vercel refuses larger requests anyway.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   // Read by the server, never public: they must be sent with the server code.
   outputFileTracingIncludes: { "/**": ["./documents/general-terms/*.pdf"] },
   webpack(config) {

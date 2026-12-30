@@ -7,7 +7,11 @@ import Label from "@/components/form/Label";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { FileWarningIcon } from "lucide-react";
-import { CLAIM_CERTIFICATE_ACCEPT, CLAIM_PHOTO_ACCEPT } from "@/lib/claims/claim-files";
+import {
+  CLAIM_DOCUMENT_ACCEPT,
+  CLAIM_DOCUMENTS,
+  CLAIM_PHOTO_ACCEPT,
+} from "@/lib/claims/claim-files";
 import type { ClaimsDeclarationFormData } from "@/types/claims";
 
 interface ClaimsFormStep2Props {
@@ -29,8 +33,7 @@ function isStep2Valid(form: ClaimsDeclarationFormData): boolean {
     form.injuredCount.trim() !== "" &&
     form.deceasedCount.trim() !== "" &&
     form.insuranceCertificateNumber.trim() !== "" &&
-    form.photos.length > 0 &&
-    form.insuranceCertificate != null
+    form.photos.length > 0
   );
 }
 
@@ -184,29 +187,20 @@ export function ClaimsFormStep2({
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <Label htmlFor="claims-certificate">
-              Attestation d&apos;assurance (document)
-            </Label>
-            <FileInput
-              id="claims-certificate"
-              className="bg-white"
-              accept={CLAIM_CERTIFICATE_ACCEPT}
-              onChange={(e) => {
-                const file = e.target.files?.[0] ?? null;
-                onChange({ insuranceCertificate: file });
-              }}
-            />
-            {form.insuranceCertificate ? (
+          {CLAIM_DOCUMENTS.map(({ field, label }) => (
+            <div key={field}>
+              <Label htmlFor={`claims-${field}`}>{label} (si disponible)</Label>
+              <FileInput
+                id={`claims-${field}`}
+                className="bg-white"
+                accept={CLAIM_DOCUMENT_ACCEPT}
+                onChange={(e) => onChange({ [field]: e.target.files?.[0] ?? null })}
+              />
               <p className="mt-1.5 text-xs text-gray-500">
-                Fichier : {form.insuranceCertificate.name}
+                {form[field] ? `Fichier : ${form[field].name}` : "Facultatif. PDF ou image."}
               </p>
-            ) : (
-              <p className="mt-1.5 text-xs text-gray-500">
-                Joignez votre attestation d&apos;assurance (PDF ou image).
-              </p>
-            )}
-          </div>
+            </div>
+          ))}
         </div>
       </QuoteFormSection>
 

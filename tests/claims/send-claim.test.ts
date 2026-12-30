@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_CLAIM_FILES_BYTES } from "@/lib/claims/claim-files";
 import { buildClaimFormData } from "@/lib/claims/claim-form-data";
+import type { ClaimContent } from "@/server/claims/claim-content";
 import { sendClaim } from "@/server/claims/send-claim";
 import type { Email } from "@/server/email/send-mail";
 import { describeError } from "@/server/travel/describe-error";
@@ -32,20 +33,41 @@ const FORM: ClaimsDeclarationFormData = {
   deceasedCount: "0",
   insuranceCertificateNumber: "ATT-42",
   photos: [file("IMG_1.jpg", "image/jpeg"), file("IMG_2.png", "image/png")],
-  insuranceCertificate: file("mon attestation.pdf", "application/pdf"),
+  amicableReport: null,
+  vehicleRegistration: null,
 };
 
 const sendMail = vi.fn<(email: Email) => Promise<void>>();
 const logError = vi.fn<(message: string) => void>();
+const renderPdf = vi.fn<(claim: ClaimContent, logo: Buffer) => Promise<Buffer>>();
+
+const CLAIM_PDF = {
+  filename: "declaration-sinistre.pdf",
+  content: Buffer.from("pdf"),
+  contentType: "application/pdf",
+};
+const LOGO = expect.objectContaining({ filename: "logo.png" });
 
 const send = (data: unknown, to: string | null = TO) =>
-  sendClaim({ to, sendMail, describeError, logError }, data);
+  sendClaim(
+    {
+      to,
+      sendMail,
+      renderPdf,
+      readLogo: async () => Buffer.from("logo"),
+      now: () => new Date("2026-12-30T23:30:00Z"),
+      describeError,
+      logError,
+    },
+    data,
+  );
 const sendForm = async (changes: Partial<ClaimsDeclarationFormData> = {}) =>
   send(await buildClaimFormData({ ...FORM, ...changes }));
 const sentEmail = () => sendMail.mock.calls[0]![0];
 
 beforeEach(() => {
   sendMail.mockReset().mockResolvedValue(undefined);
+  renderPdf.mockReset().mockResolvedValue(CLAIM_PDF.content);
   logError.mockReset();
 });
 
@@ -56,25 +78,81 @@ describe("sendClaim", () => {
     const { to, subject, text } = sentEmail();
     expect(to).toBe(TO);
     expect(subject).toBe("Déclaration de sinistre — TEST Awa Ngono");
-    const { photos, insuranceCertificate, ...texts } = FORM;
-    expect([photos.length, insuranceCertificate?.name]).toEqual([2, "mon attestation.pdf"]);
-    for (const value of Object.values(texts)) {
-      expect(text).toContain(value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1"));
+    const inPdf = renderPdf.mock.calls[0]![0].sections.flatMap(({ rows }) => rows).join("\n");
+    for (const value of Object.values(FORM)) {
+      if (typeof value !== "string") continue;
+      const shown = value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+      expect(text).toContain(shown);
+      expect(inPdf).toContain(shown);
     }
     expect(text).toContain("Assureur adverse : Autre Assurance");
     expect(text).toContain("N° d'attestation d'assurance : ATT-42");
   });
 
-  it("attaches the files, under names that we choose", async () => {
+  it("sends a designed email that says it is a car claim, with the PDF", async () => {
+    await sendForm({ insuredName: "<img src=x>" });
+    const { html, text, attachments } = sentEmail();
+    for (const content of [html, text]) {
+      expect(content).toContain("Sinistre automobile");
+      // 23:30 UTC is already the next day in Cameroon.
+      expect(content).toContain("31/12/2026");
+    }
+    expect(html).toContain("&lt;img src=x&gt;");
+    expect(html).not.toContain("<img src=x>");
+    expect(attachments?.[0]).toEqual(CLAIM_PDF);
+    expect(html).toContain(`cid:${attachments?.at(-1)?.cid}`);
+  });
+
+  it("still sends the whole declaration as text when the PDF cannot be made", async () => {
+    renderPdf.mockRejectedValue(new Error("Awa Ngono"));
+    expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
+    expect(sentEmail().html).toBeUndefined();
+    expect(sentEmail().text).toContain("Choc au carrefour");
+    expect(sentEmail().attachments).toHaveLength(2);
+    expect(logError.mock.calls).toEqual([
+      ["[claims] The PDF of a declaration could not be made. Error"],
+    ]);
+  });
+
+  it("attaches the optional documents and says which ones came", async () => {
+    await sendForm({
+      amicableReport: file("scan 001.pdf", "application/pdf"),
+      vehicleRegistration: file("IMG_9.jpg", "image/jpeg"),
+    });
+    expect(sentEmail().attachments?.map(({ filename }) => filename)).toEqual([
+      "declaration-sinistre.pdf",
+      "constat.pdf",
+      "carte-grise.jpg",
+      "photo-1.jpg",
+      "photo-2.png",
+      "logo.png",
+    ]);
+    expect(renderPdf.mock.calls[0]![0].files).toEqual([
+      ["Constat amiable", "constat.pdf"],
+      ["Carte grise", "carte-grise.jpg"],
+      ["Photos", "photo-1.jpg, photo-2.png"],
+    ]);
+    expect(sentEmail().html).toContain("carte-grise.jpg");
+  });
+
+  it("names a document that is too heavy, and sends the rest", async () => {
+    const heavy = file("scan.pdf", "application/pdf", new Uint8Array(MAX_CLAIM_FILES_BYTES + 1));
+    const omittedFiles = ["Constat amiable (scan.pdf)"];
+    expect(await sendForm({ amicableReport: heavy })).toEqual({ ok: true, omittedFiles });
+    expect(sentEmail().text).toContain("Constat amiable : non joint");
+    expect(sentEmail().html).toContain(omittedFiles[0]);
+    expect(renderPdf.mock.calls[0]![0].omittedFiles).toEqual(omittedFiles);
+    expect(sentEmail().attachments).toHaveLength(4);
+  });
+
+  it("attaches the photos alone when there is no document, under names that we choose", async () => {
     await sendForm();
+    expect(sentEmail().text).toContain("Carte grise : non joint");
     expect(sentEmail().attachments).toEqual([
-      {
-        filename: "attestation.pdf",
-        content: Buffer.from("mon attestation.pdf"),
-        contentType: "application/pdf",
-      },
+      CLAIM_PDF,
       { filename: "photo-1.jpg", content: Buffer.from("IMG_1.jpg"), contentType: "image/jpeg" },
       { filename: "photo-2.png", content: Buffer.from("IMG_2.png"), contentType: "image/png" },
+      LOGO,
     ]);
   });
 
@@ -104,14 +182,14 @@ describe("sendClaim", () => {
       ok: true,
       omittedFiles: ["video.jpg"],
     });
-    expect(sentEmail().attachments).toHaveLength(3);
+    expect(sentEmail().attachments).toHaveLength(4);
     expect(sentEmail().text).toContain("trop lourdes");
     expect(sentEmail().text).toContain("- video.jpg");
   });
 
   it("checks the size and the type again on the server", async () => {
     const data = await buildClaimFormData({ ...FORM, photos: [] });
-    data.append("photos", file("a.jpg", "image/jpeg", new Uint8Array(MAX_CLAIM_FILES_BYTES)));
+    data.append("photos", file("a.jpg", "image/jpeg", new Uint8Array(MAX_CLAIM_FILES_BYTES + 1)));
     data.append("photos", file("virus.exe", "application/x-msdownload"));
     data.append("photos", file("page.svg", "image/svg+xml"));
 
@@ -119,7 +197,7 @@ describe("sendClaim", () => {
       ok: true,
       omittedFiles: ["a.jpg", "virus.exe", "page.svg"],
     });
-    expect(sentEmail().attachments).toHaveLength(1);
+    expect(sentEmail().attachments).toEqual([CLAIM_PDF, LOGO]);
   });
 
   it("never says that it was sent when no address is set", async () => {

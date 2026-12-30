@@ -1,7 +1,7 @@
 import { formatBirthDate as formatDay } from "@/lib/subscription/subscription-display";
 
 /** Day in Cameroon, whatever the time zone of the server: "2026-12-25". */
-function dayInCameroon(date: Date): string {
+export function dayInCameroon(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Douala",
     year: "numeric",

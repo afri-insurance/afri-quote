@@ -75,11 +75,20 @@ export function PdfHeader({ logo }: { logo: Buffer }) {
   );
 }
 
-export function PdfLine({ label, value }: { label: string; value: string }) {
+/** A long text needs `wrap`, to continue on the next page. */
+export function PdfLine({
+  label,
+  value,
+  wrap = false,
+}: {
+  label: string;
+  value: string;
+  wrap?: boolean;
+}) {
   return (
-    <View style={pdfStyles.line} wrap={false}>
+    <View style={pdfStyles.line} wrap={wrap}>
       <Text style={pdfStyles.label}>{toPdfText(label)}</Text>
-      <Text style={pdfStyles.value}>{toPdfText(value)}</Text>
+      <Text style={pdfStyles.value}>{value.split(/\r?\n/).map(toPdfText).join("\n")}</Text>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { BRAND_COLORS, COMPANY } from "@/server/subscription/receipt/company";
+import { BRAND_COLORS, COMPANY, type Company } from "@/server/subscription/receipt/company";
 
 import type { EmailAttachment } from "./send-mail";
 
@@ -47,19 +47,22 @@ export function buildEmailHtml(email: {
   /** HTML: every value in it must already be escaped. */
   content: string;
   footer: string;
+  company?: Company;
 }): string {
+  const company = email.company ?? COMPANY;
+  const { width, height } = company.logo.email;
   return `
 <div style="margin:0;padding:24px 12px;background:#f3f4f6">
   <div style="max-width:560px;margin:auto;background:#ffffff;border-top:4px solid ${BRAND_COLORS.primary};font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">
     <div style="padding:24px 24px 0;text-align:center">
-      <img src="cid:${LOGO_CID}" alt="${escapeHtml(COMPANY.legalName)}" width="88" height="100" style="display:inline-block;border:0"/>
+      <img src="cid:${LOGO_CID}" alt="${escapeHtml(company.legalName)}" width="${width}" height="${height}" style="display:inline-block;border:0"/>
     </div>
     <div style="padding:16px 24px 24px">
       <h1 style="margin:0 0 16px;font-size:20px;color:${BRAND_COLORS.secondary};text-align:center">${escapeHtml(email.title)}</h1>
       ${email.content}
     </div>
     <div style="padding:16px 24px;background:${BRAND_COLORS.secondary};color:#ffffff;font-size:12px;text-align:center">
-      ${escapeHtml(email.footer)}<br/>${escapeHtml(COMPANY.address)}
+      ${escapeHtml(email.footer)}<br/>${escapeHtml(company.address)}
     </div>
   </div>
 </div>`;

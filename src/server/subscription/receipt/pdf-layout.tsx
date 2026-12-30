@@ -1,9 +1,9 @@
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import { BRAND_COLORS, COMPANY } from "./company";
+import { BRAND_COLORS, COMPANY, type Company } from "./company";
 import { toPdfText } from "./pdf-text";
 
-/** Look shared by the receipt and the contract proposal. */
+/** Look shared by all our PDFs. */
 export const pdfStyles = StyleSheet.create({
   page: { padding: 40, fontFamily: "Helvetica", fontSize: 10, color: "#1f2937" },
   header: {
@@ -14,7 +14,6 @@ export const pdfStyles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: BRAND_COLORS.primary,
   },
-  logo: { width: 62, height: 70 },
   company: { flex: 1, gap: 3, fontSize: 9, color: "#4b5563" },
   companyName: { fontFamily: "Helvetica-Bold", fontSize: 12, color: BRAND_COLORS.secondary },
   title: {
@@ -60,16 +59,16 @@ export const pdfStyles = StyleSheet.create({
 });
 
 /** Logo and details of the company, at the top of the first page. */
-export function PdfHeader({ logo }: { logo: Buffer }) {
+export function PdfHeader({ logo, company = COMPANY }: { logo: Buffer; company?: Company }) {
   return (
     <View style={pdfStyles.header}>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image: no "alt" property */}
-      <Image src={logo} style={pdfStyles.logo} />
+      <Image src={logo} style={company.logo.pdf} />
       <View style={pdfStyles.company}>
-        <Text style={pdfStyles.companyName}>{COMPANY.legalName}</Text>
-        <Text>{COMPANY.address}</Text>
-        <Text>{`Tél. : ${COMPANY.phone}  -  ${COMPANY.email}`}</Text>
-        <Text>{`${COMPANY.registration}  -  ${COMPANY.approval}`}</Text>
+        <Text style={pdfStyles.companyName}>{company.legalName}</Text>
+        <Text>{company.address}</Text>
+        <Text>{`Tél. : ${company.phone}  -  ${company.email}`}</Text>
+        <Text>{`${company.registration}  -  ${company.approval}`}</Text>
       </View>
     </View>
   );

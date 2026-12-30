@@ -7,7 +7,7 @@ import {
   toText,
 } from "@/server/email/email-layout";
 import type { Email } from "@/server/email/send-mail";
-import { COMPANY } from "@/server/subscription/receipt/company";
+import { AFRI_INSURANCE } from "@/server/subscription/receipt/company";
 
 import { CLAIM_TITLE, type ClaimContent } from "./claim-content";
 
@@ -43,7 +43,8 @@ export function buildClaimEmail(claim: ClaimContent): Required<Pick<Email, "subj
       ${toHtmlHeading("Pièces jointes")}
       ${toHtmlTable(claim.files)}
       ${hasOmittedFiles ? toHtmlNotice(`${OMITTED_FILES_WARNING} ${claim.omittedFiles.join(", ")}`) : ""}`,
-      footer: `${COMPANY.phone} - ${COMPANY.email}`,
+      footer: `${AFRI_INSURANCE.phone} - ${AFRI_INSURANCE.email}`,
+      company: AFRI_INSURANCE,
     }),
   };
 }

@@ -1,6 +1,16 @@
 import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
+import {
+  buildEmailHtml,
+  escapeHtml,
+  logoAttachment,
+  type Row,
+  toHtmlHeading,
+  toHtmlNotice,
+  toHtmlTable,
+  toText,
+} from "@/server/email/email-layout";
 import type { Email, EmailAttachment } from "@/server/email/send-mail";
 
 import {
@@ -8,25 +18,9 @@ import {
   type PaidSubscription,
   type Receipt,
 } from "../receipt/build-receipt";
-import { BRAND_COLORS, COMPANY } from "../receipt/company";
+import { COMPANY } from "../receipt/company";
 
 const NOT_GIVEN = "non renseigné";
-
-const LOGO_CID = "afrilife-logo";
-
-type Row = [label: string, value: string];
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function toText(rows: Row[]): string[] {
-  return rows.map(([label, value]) => `${label} : ${value}`);
-}
 
 function subscriptionRows(receipt: Receipt): Row[] {
   return [
@@ -59,16 +53,6 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
   ];
   const contact = `Une question ? ${COMPANY.phone} - ${COMPANY.email}`;
 
-  const htmlRows = rows
-    .map(
-      ([label, value]) => `
-            <tr>
-              <td style="padding:8px 12px 8px 0;border-bottom:1px solid #e5e7eb;color:#6b7280;vertical-align:top">${escapeHtml(label)}</td>
-              <td style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-weight:bold;vertical-align:top">${escapeHtml(value)}</td>
-            </tr>`,
-    )
-    .join("");
-
   return {
     subject: `Votre souscription ${receipt.productName} est confirmée`,
     text: [
@@ -88,28 +72,17 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
       "Cordialement,",
       `L'équipe ${COMPANY.legalName}`,
     ].join("\n"),
-    html: `
-<div style="margin:0;padding:24px 12px;background:#f3f4f6">
-  <div style="max-width:560px;margin:auto;background:#ffffff;border-top:4px solid ${BRAND_COLORS.primary};font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">
-    <div style="padding:24px 24px 0;text-align:center">
-      <img src="cid:${LOGO_CID}" alt="${escapeHtml(COMPANY.legalName)}" width="88" height="100" style="display:inline-block;border:0"/>
-    </div>
-    <div style="padding:16px 24px 24px">
-      <h1 style="margin:0 0 16px;font-size:20px;color:${BRAND_COLORS.secondary};text-align:center">Votre souscription est confirmée</h1>
-      <p>Bonjour <strong>${escapeHtml(firstName)}</strong>,</p>
+    html: buildEmailHtml({
+      title: "Votre souscription est confirmée",
+      content: `<p>Bonjour <strong>${escapeHtml(firstName)}</strong>,</p>
       <p>${escapeHtml(intro)}</p>
-      <p style="padding:14px 16px;background:#fdf1ec;border-left:4px solid ${BRAND_COLORS.primary};font-weight:bold">${escapeHtml(CONTRACT_NOTICE)}</p>
-      <h2 style="margin:24px 0 8px;font-size:16px;color:${BRAND_COLORS.primary}">Récapitulatif</h2>
-      <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">${htmlRows}
-      </table>
+      ${toHtmlNotice(CONTRACT_NOTICE)}
+      ${toHtmlHeading("Récapitulatif")}
+      ${toHtmlTable(rows)}
       <p style="margin-top:20px">${escapeHtml(attachmentsNote)}</p>
-      <p>Cordialement,<br/>L'équipe ${escapeHtml(COMPANY.legalName)}</p>
-    </div>
-    <div style="padding:16px 24px;background:${BRAND_COLORS.secondary};color:#ffffff;font-size:12px;text-align:center">
-      ${escapeHtml(contact)}<br/>${escapeHtml(COMPANY.address)}
-    </div>
-  </div>
-</div>`,
+      <p>Cordialement,<br/>L'équipe ${escapeHtml(COMPANY.legalName)}</p>`,
+      footer: contact,
+    }),
   };
 }
 
@@ -217,12 +190,7 @@ export async function sendCustomerConfirmation(
     attachments: [
       await dependencies.attachReceipt(receipt),
       await dependencies.attachGeneralTerms(subscription),
-      {
-        filename: "logo.png",
-        content: await dependencies.readLogo(),
-        contentType: "image/png",
-        cid: LOGO_CID,
-      },
+      logoAttachment(await dependencies.readLogo()),
     ],
   });
   return true;

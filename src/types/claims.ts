@@ -19,7 +19,10 @@ export interface ClaimsDeclarationFormData {
   deceasedCount: string;
   insuranceCertificateNumber: string;
   photos: File[];
-  insuranceCertificate: File | null;
+  /** Optional. */
+  amicableReport: File | null;
+  /** Optional. */
+  vehicleRegistration: File | null;
 }
 
 export const EMPTY_CLAIMS_FORM: ClaimsDeclarationFormData = {
@@ -42,5 +45,6 @@ export const EMPTY_CLAIMS_FORM: ClaimsDeclarationFormData = {
   deceasedCount: "0",
   insuranceCertificateNumber: "",
   photos: [],
-  insuranceCertificate: null,
+  amicableReport: null,
+  vehicleRegistration: null,
 };

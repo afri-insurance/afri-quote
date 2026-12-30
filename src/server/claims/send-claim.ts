@@ -1,57 +1,29 @@
 import {
+  CLAIM_DOCUMENTS,
   CLAIM_FILE_EXTENSIONS,
   selectClaimFiles,
 } from "@/lib/claims/claim-files";
-import { type ClaimTextField, isClaimPhoneValid } from "@/lib/claims/claim-form-data";
-import type { Email, EmailAttachment } from "@/server/email/send-mail";
+import { isClaimPhoneValid } from "@/lib/claims/claim-form-data";
+import { logoAttachment, type Row } from "@/server/email/email-layout";
+import type { Email } from "@/server/email/send-mail";
+import { dayInCameroon } from "@/server/subscription/receipt/contract-dates";
 
-type ClaimTexts = Record<ClaimTextField, string>;
-
-const SECTIONS: { title: string; fields: Partial<Record<ClaimTextField, string>> }[] = [
-  {
-    title: "DÉCLARANT",
-    fields: { contactPhone: "Téléphone", contactEmail: "E-mail" },
-  },
-  {
-    title: "SINISTRE",
-    fields: {
-      insuredName: "Nom de l'assuré",
-      incidentDate: "Date de survenance",
-      incidentPlace: "Lieu de survenance",
-      vehiclePlate: "Immatriculation du véhicule assuré",
-      policyNumber: "N° de police d'assurance",
-      insuranceCertificateNumber: "N° d'attestation d'assurance",
-      coverageStart: "Couverture - effet",
-      coverageEnd: "Couverture - échéance",
-    },
-  },
-  {
-    title: "PARTIE ADVERSE",
-    fields: {
-      adverseName: "Nom",
-      adversePlate: "Immatriculation",
-      adverseInsurer: "Assureur adverse",
-    },
-  },
-  {
-    title: "CIRCONSTANCES ET DOMMAGES",
-    fields: {
-      circumstances: "Circonstances de l'accident",
-      damageInsuredVehicle: "Dommages sur le véhicule assuré",
-      damageAdverseVehicle: "Dommages sur le véhicule adverse",
-      injuredCount: "Nombre de blessés",
-      deceasedCount: "Nombre de décès",
-    },
-  },
-];
+import {
+  buildClaimContent,
+  CLAIM_TEXT_FIELDS,
+  type ClaimContent,
+  type ClaimTexts,
+  formatDay,
+} from "./claim-content";
+import { buildClaimEmail } from "./claim-email";
 
 const REQUIRED_FIELDS = ["insuredName", "incidentDate", "incidentPlace"] as const;
 
-const FIELDS = SECTIONS.flatMap(({ fields }) => Object.keys(fields)) as ClaimTextField[];
+const CLAIM_PDF_FILENAME = "declaration-sinistre.pdf";
 
 function readTexts(data: FormData): ClaimTexts {
   return Object.fromEntries(
-    FIELDS.map((field) => {
+    CLAIM_TEXT_FIELDS.map((field) => {
       const value = data.get(field);
       return [field, typeof value === "string" ? value.trim() : ""];
     }),
@@ -62,47 +34,13 @@ function readFiles(data: FormData, field: string): File[] {
   return data.getAll(field).filter((value): value is File => value instanceof File);
 }
 
-/** "2026-12-30" -> "30/12/2026". Any other text stays as it is. */
-function formatDate(value: string): string {
-  return value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
-}
-
-export function buildClaimEmail(
-  texts: ClaimTexts,
-  attachments: EmailAttachment[],
-  omittedFiles: string[],
-): Omit<Email, "to"> {
-  const sections = SECTIONS.flatMap(({ title, fields }) => [
-    title,
-    ...Object.entries(fields).map(
-      ([field, label]) =>
-        `${label} : ${formatDate(texts[field as ClaimTextField]) || "non renseigné"}`,
-    ),
-    "",
-  ]);
-  return {
-    subject: `Déclaration de sinistre — ${texts.insuredName.replace(/\s+/g, " ")}`,
-    text: [
-      "Une déclaration de sinistre a été envoyée depuis le site.",
-      "",
-      ...sections,
-      "PIÈCES",
-      `Pièces jointes : ${attachments.map(({ filename }) => filename).join(", ") || "aucune"}`,
-      ...(omittedFiles.length > 0
-        ? [
-            "ATTENTION : ces pièces étaient trop lourdes ou d'un format non accepté, et ne sont pas jointes. Demandez-les au déclarant :",
-            ...omittedFiles.map((name) => `- ${name}`),
-          ]
-        : []),
-    ].join("\n"),
-    attachments,
-  };
-}
-
 export interface SendClaimDependencies {
   /** Mailbox of the claims team, or null if it is not set. */
   to: string | null;
   sendMail: (email: Email) => Promise<void>;
+  renderPdf: (claim: ClaimContent, logo: Buffer) => Promise<Buffer>;
+  readLogo: () => Promise<Buffer>;
+  now: () => Date;
   /** Name of an error for the logs, without personal data. */
   describeError: (error: unknown) => string;
   /** Technical message for the server logs. Never contains personal data. */
@@ -115,13 +53,38 @@ export type SendClaimResult =
   | { ok: false; error: "INVALID_DATA" | "NOT_SENT" };
 
 /**
+ * The PDF and the logo. Returns null if they cannot be made: the declaration
+ * then leaves as plain text, which is complete, instead of being lost.
+ */
+async function prepareDesign(
+  { renderPdf, readLogo, describeError, logError }: SendClaimDependencies,
+  claim: ClaimContent,
+) {
+  try {
+    const logo = await readLogo();
+    return {
+      pdf: {
+        filename: CLAIM_PDF_FILENAME,
+        content: await renderPdf(claim, logo),
+        contentType: "application/pdf",
+      },
+      logo: logoAttachment(logo),
+    };
+  } catch (error) {
+    logError(`[claims] The PDF of a declaration could not be made. ${describeError(error)}`);
+    return null;
+  }
+}
+
+/**
  * Sends a claim declaration to the claims team. Nothing is saved: the customer
  * is told that it was sent only if the mail server accepted the email.
  */
 export async function sendClaim(
-  { to, sendMail, describeError, logError }: SendClaimDependencies,
+  dependencies: SendClaimDependencies,
   data: unknown,
 ): Promise<SendClaimResult> {
+  const { to, sendMail, describeError, logError } = dependencies;
   if (!(data instanceof FormData)) {
     return { ok: false, error: "INVALID_DATA" };
   }
@@ -135,8 +98,17 @@ export async function sendClaim(
   }
 
   const { kept, omitted } = selectClaimFiles([
-    ...readFiles(data, "insuranceCertificate").map((file) => ({ file, name: "attestation" })),
-    ...readFiles(data, "photos").map((file, index) => ({ file, name: `photo-${index + 1}` })),
+    ...CLAIM_DOCUMENTS.flatMap(({ field, label, fileName }) =>
+      readFiles(data, field)
+        .slice(0, 1)
+        .map((file) => ({ field, file, fileName, label: `${label} (${file.name})` })),
+    ),
+    ...readFiles(data, "photos").map((file, index) => ({
+      field: "photos",
+      file,
+      fileName: `photo-${index + 1}`,
+      label: file.name,
+    })),
   ]);
   const omittedFiles = [
     ...data.getAll("omittedFiles").filter((name) => typeof name === "string"),
@@ -145,14 +117,42 @@ export async function sendClaim(
 
   try {
     // The names are ours: a file can never arrive with a dangerous extension.
-    const attachments = await Promise.all(
-      kept.map(async ({ file, name }) => ({
-        filename: `${name}.${CLAIM_FILE_EXTENSIONS[file.type]}`,
+    const files = await Promise.all(
+      kept.map(async ({ field, file, fileName }) => ({
+        field,
+        filename: `${fileName}.${CLAIM_FILE_EXTENSIONS[file.type]}`,
         content: Buffer.from(await file.arrayBuffer()),
         contentType: file.type,
       })),
     );
-    await sendMail({ to, ...buildClaimEmail(texts, attachments, omittedFiles) });
+    const claim = buildClaimContent(texts, {
+      receivedOn: formatDay(dayInCameroon(dependencies.now())),
+      files: [...CLAIM_DOCUMENTS, { field: "photos", label: "Photos" }].map(
+        ({ field, label }): Row => [
+          label,
+          files
+            .filter((file) => file.field === field)
+            .map(({ filename }) => filename)
+            .join(", ") || "non joint",
+        ],
+      ),
+      omittedFiles,
+    });
+    const { html, ...email } = buildClaimEmail(claim);
+    const attachments = files.map(({ filename, content, contentType }) => ({
+      filename,
+      content,
+      contentType,
+    }));
+    const designed = await prepareDesign(dependencies, claim);
+    await sendMail({
+      to,
+      ...email,
+      ...(designed && { html }),
+      attachments: designed
+        ? [designed.pdf, ...attachments, designed.logo]
+        : attachments,
+    });
     return { ok: true, omittedFiles };
   } catch (error) {
     logError(`[claims] A declaration was not sent. ${describeError(error)}`);

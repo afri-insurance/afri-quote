@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_CLAIM_FILES_BYTES } from "@/lib/claims/claim-files";
 import { buildClaimFormData } from "@/lib/claims/claim-form-data";
+import { QUOTE_PORTAL_SUPPORT } from "@/lib/constants/quote-portal";
 import type { ClaimContent } from "@/server/claims/claim-content";
 import { sendClaim } from "@/server/claims/send-claim";
 import type { Email } from "@/server/email/send-mail";
@@ -48,6 +49,10 @@ const CLAIM_PDF = {
 };
 const LOGO = expect.objectContaining({ filename: "logo.png" });
 
+/** What runs after the answer to the customer. */
+let deferred: (() => Promise<void>)[] = [];
+const runDeferred = () => Promise.all(deferred.map((task) => task()));
+
 const send = (data: unknown, to: string | null = TO) =>
   sendClaim(
     {
@@ -55,6 +60,7 @@ const send = (data: unknown, to: string | null = TO) =>
       sendMail,
       renderPdf,
       readLogo: async () => Buffer.from("logo"),
+      defer: (task) => deferred.push(task),
       now: () => new Date("2026-12-30T23:30:00Z"),
       describeError,
       logError,
@@ -66,6 +72,7 @@ const sendForm = async (changes: Partial<ClaimsDeclarationFormData> = {}) =>
 const sentEmail = () => sendMail.mock.calls[0]![0];
 
 beforeEach(() => {
+  deferred = [];
   sendMail.mockReset().mockResolvedValue(undefined);
   renderPdf.mockReset().mockResolvedValue(CLAIM_PDF.content);
   logError.mockReset();
@@ -218,5 +225,78 @@ describe("sendClaim", () => {
     );
     expect(await sendForm()).toEqual({ ok: false, error: "NOT_SENT" });
     expect(logError.mock.calls).toEqual([["[claims] A declaration was not sent. Error EAUTH"]]);
+    expect(deferred).toEqual([]);
+  });
+});
+
+describe("acknowledgment to the customer", () => {
+  it("leaves after the email to the claims team, with the support contacts", async () => {
+    await sendForm();
+    expect(sendMail.mock.calls.map(([{ to }]) => to)).toEqual([TO]);
+    await runDeferred();
+    expect(sendMail.mock.calls.map(([{ to }]) => to)).toEqual([TO, FORM.contactEmail]);
+
+    const { subject, text, html, attachments } = sendMail.mock.calls[1]![0];
+    expect(subject).toBe("Votre déclaration de sinistre a bien été reçue — Afri Insurance");
+    for (const content of [text, html]) {
+      for (const value of [
+        "TEST Awa Ngono",
+        "28/12/2026",
+        "Akwa, Douala",
+        QUOTE_PORTAL_SUPPORT.phone,
+        QUOTE_PORTAL_SUPPORT.email,
+      ]) {
+        expect(content).toContain(value);
+      }
+      expect(content).not.toContain(TO);
+      expect(content).not.toContain("AFRILIFE");
+    }
+    // Only the logo: neither the PDF nor the photos.
+    expect(attachments).toEqual([LOGO]);
+  });
+
+  it.each([
+    "",
+    "customer",
+    "a@example.com,b@example.com",
+    "a@example.com;b@example.com",
+    "A <a@example.com>",
+    "a@example.com b@example.com",
+    `${"a".repeat(250)}@example.com`,
+  ])("is not sent to %o, and the declaration still is", async (contactEmail) => {
+    expect(await sendForm({ contactEmail })).toMatchObject({ ok: true });
+    await runDeferred();
+    expect(sendMail).toHaveBeenCalledOnce();
+  });
+
+  it("does not fail the declaration when it cannot be sent, and logs no personal data", async () => {
+    sendMail
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(
+        Object.assign(new Error("customer@example.com Awa Ngono"), { code: "EENVELOPE" }),
+      );
+    expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
+    await runDeferred();
+    expect(logError.mock.calls).toEqual([
+      ["[claims] The acknowledgment of a declaration was not sent. Error EENVELOPE"],
+    ]);
+  });
+
+  it("is sent as plain text when the logo cannot be used", async () => {
+    renderPdf.mockRejectedValue(new Error("no PDF"));
+    await sendForm();
+    await runDeferred();
+    const { text, html, attachments } = sendMail.mock.calls[1]![0];
+    expect(text).toContain(QUOTE_PORTAL_SUPPORT.phone);
+    expect(html).toBeUndefined();
+    expect(attachments).toBeUndefined();
+  });
+
+  it("escapes and shortens what was typed in the form", async () => {
+    await sendForm({ insuredName: "<img src=x>", incidentPlace: "x".repeat(5000) });
+    await runDeferred();
+    const { text, html } = sendMail.mock.calls[1]![0];
+    expect(html).not.toContain("<img src=x>");
+    expect(text).not.toContain("x".repeat(81));
   });
 });

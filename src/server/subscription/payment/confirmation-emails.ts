@@ -1,6 +1,7 @@
 import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
+import type { Email, EmailAttachment } from "@/server/email/send-mail";
 
 import {
   buildReceipt,
@@ -8,22 +9,6 @@ import {
   type Receipt,
 } from "../receipt/build-receipt";
 import { BRAND_COLORS, COMPANY } from "../receipt/company";
-
-export interface EmailAttachment {
-  filename: string;
-  content: Buffer;
-  contentType: string;
-  /** Lets the HTML show the file with src="cid:...". */
-  cid?: string;
-}
-
-export interface Email {
-  to: string;
-  subject: string;
-  text: string;
-  html?: string;
-  attachments?: EmailAttachment[];
-}
 
 const NOT_GIVEN = "non renseigné";
 

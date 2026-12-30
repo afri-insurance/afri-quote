@@ -6,6 +6,7 @@ import Label from "@/components/form/Label";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { AlertTriangleIcon } from "lucide-react";
+import { isClaimPhoneValid } from "@/lib/claims/claim-form-data";
 import type { ClaimsDeclarationFormData } from "@/types/claims";
 
 interface ClaimsFormStep1Props {
@@ -14,8 +15,15 @@ interface ClaimsFormStep1Props {
   onNext: () => void;
 }
 
+/** Empty is fine: the email is optional. */
+function isContactEmailValid(email: string): boolean {
+  return email.trim() === "" || /^\S+@\S+\.\S+$/.test(email.trim());
+}
+
 function isStep1Valid(form: ClaimsDeclarationFormData): boolean {
   return (
+    isClaimPhoneValid(form.contactPhone) &&
+    isContactEmailValid(form.contactEmail) &&
     form.insuredName.trim() !== "" &&
     form.incidentDate.trim() !== "" &&
     form.incidentPlace.trim() !== "" &&
@@ -38,6 +46,39 @@ export function ClaimsFormStep1({ form, onChange, onNext }: ClaimsFormStep1Props
               value={form.insuredName}
               onChange={(e) => onChange({ insuredName: e.target.value })}
               placeholder="Nom et prénom de l'assuré"
+              className="border bg-white"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="claims-contact-phone">Votre téléphone</Label>
+            <InputField
+              id="claims-contact-phone"
+              type="tel"
+              autoComplete="tel"
+              value={form.contactPhone}
+              onChange={(e) => onChange({ contactPhone: e.target.value })}
+              placeholder="Ex. 6 90 12 34 56"
+              hint="Notre équipe vous rappellera à ce numéro."
+              className="border bg-white"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="claims-contact-email">Votre e-mail (facultatif)</Label>
+            <InputField
+              id="claims-contact-email"
+              type="email"
+              autoComplete="email"
+              value={form.contactEmail}
+              onChange={(e) => onChange({ contactEmail: e.target.value })}
+              placeholder="nom@exemple.com"
+              error={!isContactEmailValid(form.contactEmail)}
+              hint={
+                isContactEmailValid(form.contactEmail)
+                  ? undefined
+                  : "Cette adresse e-mail n'est pas valide."
+              }
               className="border bg-white"
             />
           </div>

@@ -1,0 +1,23 @@
+"use server";
+
+import { getClaimsAlertEmail } from "@/lib/env/server";
+import { sendClaim, type SendClaimResult } from "@/server/claims/send-claim";
+import { sendMail } from "@/server/email/send-mail";
+import { describeError } from "@/server/travel/describe-error";
+
+/**
+ * Server action called by the claim declaration form.
+ * Public endpoint, without sign-in: the data is unknown and checked on the
+ * server, and the email only ever goes to our own claims team.
+ */
+export async function submitClaimAction(data: unknown): Promise<SendClaimResult> {
+  return sendClaim(
+    {
+      to: getClaimsAlertEmail(),
+      sendMail,
+      describeError,
+      logError: (message) => console.error(message),
+    },
+    data,
+  );
+}

@@ -25,7 +25,7 @@ const FORM: ClaimsDeclarationFormData = {
   coverageEnd: "2026-12-31",
   adverseName: "Paul Essomba",
   adversePlate: "CE 987 ZZ",
-  adverseInsurer: "Autre Assurance",
+  adverseInsurer: "Assurances & Réassurance Africaines (AREA)",
   circumstances: "Choc au carrefour",
   damageInsuredVehicle: "Aile gauche",
   damageAdverseVehicle: "Pare-chocs",
@@ -75,7 +75,7 @@ describe("sendClaim", () => {
   it("sends every field to the claims team", async () => {
     expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
 
-    const { to, subject, text } = sentEmail();
+    const { to, subject, text, html } = sentEmail();
     expect(to).toBe(TO);
     expect(subject).toBe("Déclaration de sinistre — TEST Awa Ngono");
     const inPdf = renderPdf.mock.calls[0]![0].sections.flatMap(({ rows }) => rows).join("\n");
@@ -85,7 +85,9 @@ describe("sendClaim", () => {
       expect(text).toContain(shown);
       expect(inPdf).toContain(shown);
     }
-    expect(text).toContain("Assureur adverse : Autre Assurance");
+    expect(text).toContain("Assureur adverse : Assurances & Réassurance Africaines (AREA)");
+    expect(html).toContain("Assurances &amp; Réassurance Africaines (AREA)");
+    expect(inPdf).toContain("Assureur adverse,Assurances & Réassurance Africaines (AREA)");
     expect(text).toContain("N° d'attestation d'assurance : ATT-42");
   });
 
@@ -156,9 +158,12 @@ describe("sendClaim", () => {
     ]);
   });
 
-  it("accepts a declaration without an email address", async () => {
-    expect(await sendForm({ contactEmail: "" })).toMatchObject({ ok: true });
-    expect(sentEmail().text).toContain("E-mail : non renseigné");
+  it.each([
+    ["contactEmail", "E-mail"],
+    ["adverseInsurer", "Assureur adverse"],
+  ])("accepts a declaration without %s", async (field, label) => {
+    expect(await sendForm({ [field]: "" })).toMatchObject({ ok: true });
+    expect(sentEmail().text).toContain(`${label} : non renseigné`);
   });
 
   it.each([

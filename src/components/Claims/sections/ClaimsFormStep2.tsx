@@ -4,6 +4,7 @@ import FileInput from "@/components/form/input/FileInput";
 import InputField from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
+import Select from "@/components/form/Select";
 import { QuoteFormSection } from "@/components/Quote/layout/QuoteFormSection";
 import { QuoteStepNavigation } from "@/components/Quote/layout/QuoteStepNavigation";
 import { FileWarningIcon } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   CLAIM_DOCUMENTS,
   CLAIM_PHOTO_ACCEPT,
 } from "@/lib/claims/claim-files";
+import { ADVERSE_INSURER_OPTIONS } from "@/lib/claims/insurers";
 import type { ClaimsDeclarationFormData } from "@/types/claims";
 
 interface ClaimsFormStep2Props {
@@ -26,7 +28,6 @@ function isStep2Valid(form: ClaimsDeclarationFormData): boolean {
   return (
     form.adverseName.trim() !== "" &&
     form.adversePlate.trim() !== "" &&
-    form.adverseInsurer.trim() !== "" &&
     form.circumstances.trim() !== "" &&
     form.damageInsuredVehicle.trim() !== "" &&
     form.damageAdverseVehicle.trim() !== "" &&
@@ -75,11 +76,12 @@ export function ClaimsFormStep2({
               </div>
               <div>
                 <Label htmlFor="claims-adverse-insurer">Assureur adverse</Label>
-                <InputField
+                <Select
                   id="claims-adverse-insurer"
+                  options={ADVERSE_INSURER_OPTIONS}
                   value={form.adverseInsurer}
-                  onChange={(e) => onChange({ adverseInsurer: e.target.value })}
-                  placeholder="Compagnie d'assurance"
+                  onChange={(adverseInsurer) => onChange({ adverseInsurer })}
+                  placeholder="— Sélectionner —"
                   className="border bg-white"
                 />
               </div>

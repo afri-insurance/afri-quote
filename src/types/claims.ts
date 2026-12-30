@@ -11,6 +11,7 @@ export interface ClaimsDeclarationFormData {
   coverageEnd: string;
   adverseName: string;
   adversePlate: string;
+  /** One of ADVERSE_INSURERS. Optional. */
   adverseInsurer: string;
   circumstances: string;
   damageInsuredVehicle: string;

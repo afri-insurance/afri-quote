@@ -1,8 +1,7 @@
 import "server-only";
 
-import axios from "axios";
-
 import { resolveCashoutPayItem } from "@/lib/smobilpay/cashout-pay-item";
+import { logCollectError, wasRefused } from "@/lib/smobilpay/collect-error";
 import { smobilpayService } from "@/services/smobilpay.service";
 
 import type { TravelCollectRequest, TravelCollectResult } from "./start-travel-payment";
@@ -18,6 +17,7 @@ export async function collectTravelPayment(
   try {
     const payItem = await resolveCashoutPayItem(request.channel);
     if (!payItem.ok || !payItem.data) {
+      logCollectError("quote", request, payItem.error);
       return { kind: "NOT_SENT" };
     }
     const quote = await smobilpayService.requestQuote({
@@ -25,8 +25,9 @@ export async function collectTravelPayment(
       payItemId: payItem.data.payItemId,
     });
     quoteId = quote.quoteId;
-  } catch {
+  } catch (error) {
     // Failed before the payment request: nobody can be charged.
+    logCollectError("quote", request, error);
     return { kind: "NOT_SENT" };
   }
 
@@ -41,6 +42,7 @@ export async function collectTravelPayment(
       trid: request.reference,
     });
     if (!collection.ptn) {
+      logCollectError("collect", request, { code: "MISSING_PTN" });
       return { kind: "UNKNOWN" };
     }
     return {
@@ -49,28 +51,11 @@ export async function collectTravelPayment(
       providerStatus: String(collection.status),
     };
   } catch (error) {
+    logCollectError("collect", request, error);
     // Unless it was clearly refused, the request may have reached the
     // customer: it is checked later with our id.
     return (await wasRefused(error, request.reference))
       ? { kind: "NOT_SENT" }
       : { kind: "UNKNOWN" };
-  }
-}
-
-/**
- * True only if Smobilpay refused the request AND knows no payment with our id
- * (for example: number not accepted, amount too low).
- */
-async function wasRefused(error: unknown, reference: string): Promise<boolean> {
-  const cause = error instanceof Error ? error.cause : undefined;
-  const status = axios.isAxiosError(cause) ? cause.response?.status : undefined;
-  if (status == null || status < 400 || status >= 500 || status === 408) {
-    return false;
-  }
-  try {
-    const transactions = await smobilpayService.verifyTx({ trid: reference });
-    return transactions.length === 0;
-  } catch {
-    return false;
   }
 }

@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   getProduct,
   getSubscribableProduct,
 } from "@/server/subscription/products";
+
+/** The switch is read as off, whatever its real value: these tests check what it blocks. */
+vi.mock("@/server/subscription/products/hemle", async (importOriginal) => {
+  const { HEMLE } = await importOriginal<typeof import("@/server/subscription/products/hemle")>();
+  return { HEMLE: { ...HEMLE, onlineSubscriptionEnabled: false } };
+});
 
 describe("product configurations", () => {
   it("finds Afri Hemlé by its identifier", () => {
@@ -30,7 +36,7 @@ describe("product configurations", () => {
   });
 
   it("blocks subscription while the switch is off", () => {
-    expect(getProduct("hemle")?.onlineSubscriptionEnabled).toBe(false);
+    expect(getProduct("hemle")).not.toBeNull();
     expect(getSubscribableProduct("hemle")).toBeNull();
   });
 });

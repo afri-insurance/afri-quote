@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createSubscription,
@@ -8,6 +8,12 @@ import { getSubscribableProduct } from "@/server/subscription/products";
 import type { SubscriptionStatus } from "@/server/subscription/statuses";
 
 import { createFakeCreation, daysAgo } from "./fake-creation-store";
+
+/** The switch is read as off, whatever its real value: these tests check what it blocks. */
+vi.mock("@/server/subscription/products/hemle", async (importOriginal) => {
+  const { HEMLE } = await importOriginal<typeof import("@/server/subscription/products/hemle")>();
+  return { HEMLE: { ...HEMLE, onlineSubscriptionEnabled: false } };
+});
 
 const VALID_SELECTION = {
   formula: "CAPI",
@@ -79,7 +85,7 @@ describe("createSubscription", () => {
     expect(fake.subscriptions).toEqual([existing()]);
   });
 
-  it("is blocked for Hemlé with the real product list (switch off)", async () => {
+  it("is blocked for Hemlé while the switch is off", async () => {
     const fake = createFakeCreation();
 
     const result = await createSubscription(

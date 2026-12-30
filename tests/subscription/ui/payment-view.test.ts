@@ -65,7 +65,7 @@ describe("startPaymentErrorMessage", () => {
     ["INVALID_CHANNEL", "Orange Money"],
     ["INVALID_PHONE", "numéro"],
     ["PRODUCT_UNAVAILABLE", "fermée"],
-    ["PROVIDER_UNAVAILABLE", "pas été débité"],
+    ["PROVIDER_UNAVAILABLE", "rien n'a été débité"],
     ["NOT_FOUND", "Une erreur est survenue"],
   ] as const)("explains %s", (error, expected) => {
     expect(startPaymentErrorMessage(error)).toContain(expected);

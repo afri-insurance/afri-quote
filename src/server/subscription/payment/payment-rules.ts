@@ -41,6 +41,12 @@ export function classifyProviderStatus(
   return "PENDING";
 }
 
+/** Error code of a Smobilpay transaction. Smobilpay sends 0, or nothing, when there is no error. */
+export function readProviderErrorCode(value: unknown): number | null {
+  const code = Number(value);
+  return Number.isInteger(code) && code > 0 ? code : null;
+}
+
 export type PaymentOutcome =
   | { outcome: "PAID" }
   | { outcome: "FAILED" }

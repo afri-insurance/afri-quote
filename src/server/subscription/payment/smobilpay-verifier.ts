@@ -21,6 +21,7 @@ export async function verifyWithSmobilpay(query: {
         amount: match.priceLocalCur,
         reference: match.trid,
         ptn: match.ptn,
+        errorCode: match.errorCode,
       }
     : null;
 }

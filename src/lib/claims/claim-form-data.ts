@@ -14,6 +14,11 @@ export function isClaimPhoneValid(phone: string): boolean {
   return digits.length >= 8 && digits.length <= 15;
 }
 
+/** One address only: the characters that could add another recipient are refused. */
+export function isClaimEmailValid(email: string): boolean {
+  return email.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/.test(email);
+}
+
 /**
  * Prepares the request. Photos are made lighter only if the files are too
  * heavy; files that still do not fit are named, so that the team can ask for them.

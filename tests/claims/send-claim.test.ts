@@ -1,7 +1,12 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TrapField } from "@/components/Claims/sections/TrapField";
+import { appendBotCheck, MIN_FILL_TIME_MS } from "@/lib/claims/bot-check";
 import { MAX_CLAIM_FILES_BYTES } from "@/lib/claims/claim-files";
 import { buildClaimFormData } from "@/lib/claims/claim-form-data";
+import { QUOTE_PORTAL_SUPPORT } from "@/lib/constants/quote-portal";
 import type { ClaimContent } from "@/server/claims/claim-content";
 import { sendClaim } from "@/server/claims/send-claim";
 import type { Email } from "@/server/email/send-mail";
@@ -25,7 +30,7 @@ const FORM: ClaimsDeclarationFormData = {
   coverageEnd: "2026-12-31",
   adverseName: "Paul Essomba",
   adversePlate: "CE 987 ZZ",
-  adverseInsurer: "Autre Assurance",
+  adverseInsurer: "Assurances & Réassurance Africaines (AREA)",
   circumstances: "Choc au carrefour",
   damageInsuredVehicle: "Aile gauche",
   damageAdverseVehicle: "Pare-chocs",
@@ -36,6 +41,13 @@ const FORM: ClaimsDeclarationFormData = {
   amicableReport: null,
   vehicleRegistration: null,
 };
+
+/** What the form sends. By default, filled in by a person. */
+async function buildData(form: ClaimsDeclarationFormData, botCheck = {}): Promise<FormData> {
+  const data = await buildClaimFormData(form);
+  appendBotCheck(data, { trap: "", elapsedMs: 60_000, ...botCheck });
+  return data;
+}
 
 const sendMail = vi.fn<(email: Email) => Promise<void>>();
 const logError = vi.fn<(message: string) => void>();
@@ -48,6 +60,10 @@ const CLAIM_PDF = {
 };
 const LOGO = expect.objectContaining({ filename: "logo.png" });
 
+/** What runs after the answer to the customer. */
+let deferred: (() => Promise<void>)[] = [];
+const runDeferred = () => Promise.all(deferred.map((task) => task()));
+
 const send = (data: unknown, to: string | null = TO) =>
   sendClaim(
     {
@@ -55,6 +71,7 @@ const send = (data: unknown, to: string | null = TO) =>
       sendMail,
       renderPdf,
       readLogo: async () => Buffer.from("logo"),
+      defer: (task) => deferred.push(task),
       now: () => new Date("2026-12-30T23:30:00Z"),
       describeError,
       logError,
@@ -62,10 +79,11 @@ const send = (data: unknown, to: string | null = TO) =>
     data,
   );
 const sendForm = async (changes: Partial<ClaimsDeclarationFormData> = {}) =>
-  send(await buildClaimFormData({ ...FORM, ...changes }));
+  send(await buildData({ ...FORM, ...changes }));
 const sentEmail = () => sendMail.mock.calls[0]![0];
 
 beforeEach(() => {
+  deferred = [];
   sendMail.mockReset().mockResolvedValue(undefined);
   renderPdf.mockReset().mockResolvedValue(CLAIM_PDF.content);
   logError.mockReset();
@@ -75,7 +93,7 @@ describe("sendClaim", () => {
   it("sends every field to the claims team", async () => {
     expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
 
-    const { to, subject, text } = sentEmail();
+    const { to, subject, text, html } = sentEmail();
     expect(to).toBe(TO);
     expect(subject).toBe("Déclaration de sinistre — TEST Awa Ngono");
     const inPdf = renderPdf.mock.calls[0]![0].sections.flatMap(({ rows }) => rows).join("\n");
@@ -85,7 +103,9 @@ describe("sendClaim", () => {
       expect(text).toContain(shown);
       expect(inPdf).toContain(shown);
     }
-    expect(text).toContain("Assureur adverse : Autre Assurance");
+    expect(text).toContain("Assureur adverse : Assurances & Réassurance Africaines (AREA)");
+    expect(html).toContain("Assurances &amp; Réassurance Africaines (AREA)");
+    expect(inPdf).toContain("Assureur adverse,Assurances & Réassurance Africaines (AREA)");
     expect(text).toContain("N° d'attestation d'assurance : ATT-42");
   });
 
@@ -156,9 +176,12 @@ describe("sendClaim", () => {
     ]);
   });
 
-  it("accepts a declaration without an email address", async () => {
-    expect(await sendForm({ contactEmail: "" })).toMatchObject({ ok: true });
-    expect(sentEmail().text).toContain("E-mail : non renseigné");
+  it.each([
+    ["contactEmail", "E-mail"],
+    ["adverseInsurer", "Assureur adverse"],
+  ])("accepts a declaration without %s", async (field, label) => {
+    expect(await sendForm({ [field]: "" })).toMatchObject({ ok: true });
+    expect(sentEmail().text).toContain(`${label} : non renseigné`);
   });
 
   it.each([
@@ -188,7 +211,7 @@ describe("sendClaim", () => {
   });
 
   it("checks the size and the type again on the server", async () => {
-    const data = await buildClaimFormData({ ...FORM, photos: [] });
+    const data = await buildData({ ...FORM, photos: [] });
     data.append("photos", file("a.jpg", "image/jpeg", new Uint8Array(MAX_CLAIM_FILES_BYTES + 1)));
     data.append("photos", file("virus.exe", "application/x-msdownload"));
     data.append("photos", file("page.svg", "image/svg+xml"));
@@ -201,7 +224,7 @@ describe("sendClaim", () => {
   });
 
   it("never says that it was sent when no address is set", async () => {
-    const data = await buildClaimFormData(FORM);
+    const data = await buildData(FORM);
     expect(await send(data, null)).toEqual({ ok: false, error: "NOT_SENT" });
     expect(sendMail).not.toHaveBeenCalled();
     expect(logError).toHaveBeenCalledOnce();
@@ -213,5 +236,114 @@ describe("sendClaim", () => {
     );
     expect(await sendForm()).toEqual({ ok: false, error: "NOT_SENT" });
     expect(logError.mock.calls).toEqual([["[claims] A declaration was not sent. Error EAUTH"]]);
+    expect(deferred).toEqual([]);
+  });
+});
+
+describe("acknowledgment to the customer", () => {
+  it("leaves after the email to the claims team, with the support contacts", async () => {
+    await sendForm();
+    expect(sendMail.mock.calls.map(([{ to }]) => to)).toEqual([TO]);
+    await runDeferred();
+    expect(sendMail.mock.calls.map(([{ to }]) => to)).toEqual([TO, FORM.contactEmail]);
+
+    const { subject, text, html, attachments } = sendMail.mock.calls[1]![0];
+    expect(subject).toBe("Votre déclaration de sinistre a bien été reçue — Afri Insurance");
+    for (const content of [text, html]) {
+      for (const value of [
+        "TEST Awa Ngono",
+        "28/12/2026",
+        "Akwa, Douala",
+        QUOTE_PORTAL_SUPPORT.phone,
+        QUOTE_PORTAL_SUPPORT.email,
+      ]) {
+        expect(content).toContain(value);
+      }
+      expect(content).not.toContain(TO);
+      expect(content).not.toContain("AFRILIFE");
+    }
+    // Only the logo: neither the PDF nor the photos.
+    expect(attachments).toEqual([LOGO]);
+  });
+
+  it.each([
+    "",
+    "customer",
+    "a@example.com,b@example.com",
+    "a@example.com;b@example.com",
+    "A <a@example.com>",
+    "a@example.com b@example.com",
+    `${"a".repeat(250)}@example.com`,
+  ])("is not sent to %o, and the declaration still is", async (contactEmail) => {
+    expect(await sendForm({ contactEmail })).toMatchObject({ ok: true });
+    await runDeferred();
+    expect(sendMail).toHaveBeenCalledOnce();
+  });
+
+  it("does not fail the declaration when it cannot be sent, and logs no personal data", async () => {
+    sendMail
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(
+        Object.assign(new Error("customer@example.com Awa Ngono"), { code: "EENVELOPE" }),
+      );
+    expect(await sendForm()).toEqual({ ok: true, omittedFiles: [] });
+    await runDeferred();
+    expect(logError.mock.calls).toEqual([
+      ["[claims] The acknowledgment of a declaration was not sent. Error EENVELOPE"],
+    ]);
+  });
+
+  it("is sent as plain text when the logo cannot be used", async () => {
+    renderPdf.mockRejectedValue(new Error("no PDF"));
+    await sendForm();
+    await runDeferred();
+    const { text, html, attachments } = sendMail.mock.calls[1]![0];
+    expect(text).toContain(QUOTE_PORTAL_SUPPORT.phone);
+    expect(html).toBeUndefined();
+    expect(attachments).toBeUndefined();
+  });
+
+  it("escapes and shortens what was typed in the form", async () => {
+    await sendForm({ insuredName: "<img src=x>", incidentPlace: "x".repeat(5000) });
+    await runDeferred();
+    const { text, html } = sendMail.mock.calls[1]![0];
+    expect(html).not.toContain("<img src=x>");
+    expect(text).not.toContain("x".repeat(81));
+  });
+});
+
+describe("protection against robots", () => {
+  it.each([
+    ["the trap is filled in", { trap: "https://spam.example" }, "TRAP_FILLED"],
+    ["it is sent too fast", { elapsedMs: MIN_FILL_TIME_MS - 1 }, "TOO_FAST"],
+    ["the time is negative", { elapsedMs: -5000 }, "TOO_FAST"],
+  ])("sends no email when %s, and does not say so", async (_label, botCheck, reason) => {
+    expect(await send(await buildData(FORM, botCheck))).toEqual({ ok: true, omittedFiles: [] });
+    await runDeferred();
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(renderPdf).not.toHaveBeenCalled();
+    expect(logError.mock.calls).toEqual([
+      [`[claims] A submission was ignored, it looks like a robot: ${reason}.`],
+    ]);
+  });
+
+  it("accepts a person, from the shortest time allowed", async () => {
+    await send(await buildData(FORM, { elapsedMs: MIN_FILL_TIME_MS }));
+    await runDeferred();
+    expect(sendMail).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([null, "", "soon"])("refuses openly a request with the time %o", async (elapsed) => {
+    const data = await buildClaimFormData(FORM);
+    if (elapsed !== null) data.append("elapsedMs", elapsed);
+    expect(await send(data)).toEqual({ ok: false, error: "INVALID_DATA" });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("hides the trap from people, screen readers, the keyboard and autofill", () => {
+    const html = renderToStaticMarkup(createElement(TrapField));
+    expect(html).toMatch(/^<div aria-hidden="true"/);
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('autoComplete="off"');
   });
 });

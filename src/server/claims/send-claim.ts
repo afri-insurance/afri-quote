@@ -1,11 +1,12 @@
+import { readBotCheck } from "@/lib/claims/bot-check";
 import {
   CLAIM_DOCUMENTS,
   CLAIM_FILE_EXTENSIONS,
   selectClaimFiles,
 } from "@/lib/claims/claim-files";
-import { isClaimPhoneValid } from "@/lib/claims/claim-form-data";
+import { isClaimEmailValid, isClaimPhoneValid } from "@/lib/claims/claim-form-data";
 import { logoAttachment, type Row } from "@/server/email/email-layout";
-import type { Email } from "@/server/email/send-mail";
+import type { Email, EmailAttachment } from "@/server/email/send-mail";
 import { dayInCameroon } from "@/server/subscription/receipt/contract-dates";
 
 import {
@@ -15,7 +16,7 @@ import {
   type ClaimTexts,
   formatDay,
 } from "./claim-content";
-import { buildClaimEmail } from "./claim-email";
+import { buildClaimAcknowledgment, buildClaimEmail } from "./claim-email";
 
 const REQUIRED_FIELDS = ["insuredName", "incidentDate", "incidentPlace"] as const;
 
@@ -40,6 +41,8 @@ export interface SendClaimDependencies {
   sendMail: (email: Email) => Promise<void>;
   renderPdf: (claim: ClaimContent, logo: Buffer) => Promise<Buffer>;
   readLogo: () => Promise<Buffer>;
+  /** Runs a task once the customer has the answer, so that they do not wait for it. */
+  defer: (task: () => Promise<void>) => void;
   now: () => Date;
   /** Name of an error for the logs, without personal data. */
   describeError: (error: unknown) => string;
@@ -48,7 +51,10 @@ export interface SendClaimDependencies {
 }
 
 export type SendClaimResult =
-  /** `omittedFiles`: files that the team did not get. */
+  /**
+   * `omittedFiles`: files that the team did not get. Also the answer to a robot,
+   * so that it does not learn that nothing was sent.
+   */
   | { ok: true; omittedFiles: string[] }
   | { ok: false; error: "INVALID_DATA" | "NOT_SENT" };
 
@@ -76,9 +82,28 @@ async function prepareDesign(
   }
 }
 
+/** Tells the customer that we have the declaration. A failure changes nothing for it. */
+async function sendAcknowledgment(
+  { sendMail, describeError, logError }: SendClaimDependencies,
+  texts: ClaimTexts,
+  logo: EmailAttachment | undefined,
+): Promise<void> {
+  try {
+    const { html, ...email } = buildClaimAcknowledgment(texts);
+    await sendMail({
+      to: texts.contactEmail,
+      ...email,
+      ...(logo && { html, attachments: [logo] }),
+    });
+  } catch (error) {
+    logError(`[claims] The acknowledgment of a declaration was not sent. ${describeError(error)}`);
+  }
+}
+
 /**
  * Sends a claim declaration to the claims team. Nothing is saved: the customer
- * is told that it was sent only if the mail server accepted the email.
+ * is told that it was sent only if the mail server accepted the email. The
+ * customer then gets an acknowledgment, if they gave a valid address.
  */
 export async function sendClaim(
   dependencies: SendClaimDependencies,
@@ -86,6 +111,15 @@ export async function sendClaim(
 ): Promise<SendClaimResult> {
   const { to, sendMail, describeError, logError } = dependencies;
   if (!(data instanceof FormData)) {
+    return { ok: false, error: "INVALID_DATA" };
+  }
+  const botCheck = readBotCheck(data);
+  if (botCheck === "TRAP_FILLED" || botCheck === "TOO_FAST") {
+    logError(`[claims] A submission was ignored, it looks like a robot: ${botCheck}.`);
+    return { ok: true, omittedFiles: [] };
+  }
+  // Not silent: it could be a customer with a page opened before an update.
+  if (botCheck === "MISSING") {
     return { ok: false, error: "INVALID_DATA" };
   }
   const texts = readTexts(data);
@@ -153,6 +187,9 @@ export async function sendClaim(
         ? [designed.pdf, ...attachments, designed.logo]
         : attachments,
     });
+    if (isClaimEmailValid(texts.contactEmail)) {
+      dependencies.defer(() => sendAcknowledgment(dependencies, texts, designed?.logo));
+    }
     return { ok: true, omittedFiles };
   } catch (error) {
     logError(`[claims] A declaration was not sent. ${describeError(error)}`);

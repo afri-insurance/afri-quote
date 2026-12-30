@@ -1,3 +1,4 @@
+import { PAYMENT_NOT_STARTED_MESSAGE } from "@/lib/errorCode";
 import type {
   CheckPaymentResult,
   PaymentState,
@@ -56,7 +57,7 @@ export function startPaymentErrorMessage(error: StartPaymentError): string {
     case "INVALID_DATA":
       return "Votre dossier est incomplet. Merci de nous contacter.";
     case "PROVIDER_UNAVAILABLE":
-      return "La demande de paiement n'a pas pu être envoyée. Vous n'avez pas été débité. Merci de réessayer dans quelques instants.";
+      return PAYMENT_NOT_STARTED_MESSAGE;
     default:
       return "Une erreur est survenue. Merci de réessayer dans quelques instants.";
   }

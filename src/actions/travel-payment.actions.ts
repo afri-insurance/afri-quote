@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 
 import { EVO_QUOTE_SESSION_COOKIE } from "@/lib/constants/cookies";
-import { getS3pErrorMessage } from "@/lib/errorCode";
+import { getS3pErrorMessage, PAYMENT_NOT_STARTED_MESSAGE } from "@/lib/errorCode";
 import { actionFail, actionOk } from "@/lib/http/action-result";
 import { peekTravelQuoteSession } from "@/lib/server/travel-quote-cache";
 import { readTravelQuoteOffer } from "@/lib/travel/evo-quote-response";
@@ -37,8 +37,7 @@ const ERROR_MESSAGES: Record<StartPaymentError, string> = {
     "Le prix affiché n'est plus à jour. Aucun paiement n'a été effectué. Relancez une cotation.",
   ALREADY_ORDERED:
     "Une demande de paiement existe déjà pour ce devis. Ne payez pas une deuxième fois.",
-  PROVIDER_UNAVAILABLE:
-    "Le paiement n'a pas pu être lancé et rien n'a été débité. Vérifiez le numéro et le réseau choisis, puis réessayez.",
+  PROVIDER_UNAVAILABLE: PAYMENT_NOT_STARTED_MESSAGE,
 };
 
 async function getSavedQuote() {

@@ -260,6 +260,10 @@ export function getS3pErrorMessage(
   return entry.description;
 }
 
+/** Shown when the payment request was refused or never sent (travel and subscription). */
+export const PAYMENT_NOT_STARTED_MESSAGE =
+  "Le paiement n'a pas pu être lancé et rien n'a été débité. Vérifiez le numéro et le réseau choisis, puis réessayez.";
+
 /** Instructions USSD après initiation du paiement mobile. */
 export function getPaymentInitiatedMessage(
   channel: "" | "om" | "momo",

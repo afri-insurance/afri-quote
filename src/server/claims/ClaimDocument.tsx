@@ -1,14 +1,16 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 
 import { AFRI_INSURANCE } from "@/server/subscription/receipt/company";
-import { PdfHeader, PdfLine, pdfStyles as styles } from "@/server/subscription/receipt/pdf-layout";
+import {
+  PdfHeader,
+  PdfLine,
+  PdfSection,
+  pdfStyles as styles,
+} from "@/server/subscription/receipt/pdf-layout";
 import { toPdfText } from "@/server/subscription/receipt/pdf-text";
 
 import { CLAIM_TITLE, type ClaimContent } from "./claim-content";
 import { OMITTED_FILES_WARNING } from "./claim-email";
-
-/** Only a description can be longer than a page: the rest is never cut. */
-const isLong = (value: string) => value.length > 500;
 
 /** Claim declaration for the claims team. The photos stay beside it, in the email. */
 export function ClaimDocument({ claim, logo }: { claim: ClaimContent; logo: Buffer }) {
@@ -23,12 +25,7 @@ export function ClaimDocument({ claim, logo }: { claim: ClaimContent; logo: Buff
         </View>
 
         {sections.map(({ title, rows }) => (
-          <View key={title} style={styles.section} wrap={rows.some(([, value]) => isLong(value))}>
-            <Text style={styles.sectionTitle}>{title}</Text>
-            {rows.map(([label, value]) => (
-              <PdfLine key={label} label={label} value={value} wrap={isLong(value)} />
-            ))}
-          </View>
+          <PdfSection key={title} title={title} rows={rows} />
         ))}
 
         {claim.omittedFiles.length > 0 && (

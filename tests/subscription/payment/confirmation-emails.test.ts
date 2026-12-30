@@ -7,6 +7,7 @@ import {
   sendCustomerConfirmation,
   sendStaffNotification,
 } from "@/server/subscription/payment/confirmation-emails";
+import { buildBulletin } from "@/server/subscription/bulletin/build-bulletin";
 import { buildReceipt } from "@/server/subscription/receipt/build-receipt";
 
 import { PAID_SUBSCRIPTION } from "../receipt/fixtures";
@@ -14,12 +15,14 @@ import { PAID_SUBSCRIPTION } from "../receipt/fixtures";
 const RECEIPT = buildReceipt(PAID_SUBSCRIPTION);
 const PDF = { filename: "recu.pdf", content: Buffer.from("pdf"), contentType: "application/pdf" };
 const TERMS = { ...PDF, filename: "conditions.pdf" };
+const BULLETIN = { ...PDF, filename: "bulletin.pdf" };
 
 function createFake(subscription: typeof PAID_SUBSCRIPTION | null = PAID_SUBSCRIPTION) {
   return {
     findPaidSubscription: vi.fn(async () => subscription),
     attachReceipt: vi.fn(async () => PDF),
     attachGeneralTerms: vi.fn(async () => TERMS),
+    attachBulletin: vi.fn(async () => BULLETIN),
     readLogo: async () => Buffer.from("logo"),
     sendMail: vi.fn<(email: Email) => Promise<void>>(async () => {}),
     log: vi.fn<(message: string) => void>(),
@@ -60,6 +63,7 @@ describe("customer email", () => {
     expect(email.attachments).toHaveLength(3);
     expect(email.attachments?.slice(0, 2)).toEqual([PDF, TERMS]);
     expect(fake.attachGeneralTerms).toHaveBeenCalledWith(PAID_SUBSCRIPTION);
+    expect(fake.attachBulletin).not.toHaveBeenCalled();
     expect(email.html).toContain(`cid:${email.attachments?.[2].cid}`);
   });
 
@@ -72,50 +76,26 @@ describe("customer email", () => {
 });
 
 describe("staff email", () => {
-  it("contains what is needed to issue the contract", () => {
-    const { subject, text } = buildStaffEmail(PAID_SUBSCRIPTION, RECEIPT);
+  it("is a short summary that points to the PDF", () => {
+    const { subject, text } = buildStaffEmail(RECEIPT);
     expect(subject).toBe("[CONTRAT À ÉTABLIR] Afri Hemlé - souscription sub-1");
-    for (const detail of [
-      "CNI123",
-      "Date d'effet : 25/12/2026",
-      "Fin du délai de carence : 25/03/2027",
-      "NIU : P0123456",
-      "Adresse : Rue 12, Akwa, Douala",
-      "Profession : Commerçante",
-      "Lieu de naissance : Bafoussam",
-      "lieu de naissance Bafoussam",
-      "Marie Essai (Mère) : 100 %",
-      "12/05/1990",
-      "03/02/2010",
-      "+237690000002",
-      "+237690000001",
-      "client@example.com",
-      "PTN-9",
-    ]) {
-      expect(text).toContain(detail);
-    }
+    expect(text).toContain("Éloïse Essai");
+    expect(text).toContain("bulletin de souscription joint");
+    expect(text).toContain("48 heures");
+    expect(text).not.toMatch(/CNI123|P0123456|Marie Essai|Rue 12|Commerçante/);
+    expect(text.split("\n").length).toBeLessThan(10);
   });
 
-  it("says so when there is no NIU and no beneficiary", () => {
-    const subscription = {
-      ...PAID_SUBSCRIPTION,
-      persons: PAID_SUBSCRIPTION.persons.map((person) => ({ ...person, taxId: null })),
-      beneficiaries: [],
-    };
-    const { text } = buildStaffEmail(subscription, buildReceipt(subscription));
-    expect(text).toContain("NIU : non renseigné");
-    expect(text).toContain("les ayants droit prévus par la loi");
-  });
-
-  it("goes to the staff mailbox with the receipt and the general terms", async () => {
+  it("goes to the staff mailbox with the bulletin, the receipt and the general terms", async () => {
     const fake = createFake();
     expect(
       await sendStaffNotification({ ...fake, staffEmail: "staff@example.com" }, "pay-1"),
     ).toBe(true);
     expect(fake.sendMail.mock.calls[0][0]).toMatchObject({
       to: "staff@example.com",
-      attachments: [PDF, TERMS],
+      attachments: [BULLETIN, PDF, TERMS],
     });
+    expect(fake.attachBulletin).toHaveBeenCalledWith(buildBulletin(PAID_SUBSCRIPTION, RECEIPT));
   });
 
   it("waits while there is no mailbox, with a log line without personal data", async () => {

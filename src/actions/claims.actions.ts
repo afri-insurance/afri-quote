@@ -1,8 +1,11 @@
 "use server";
 
 import { getClaimsAlertEmail } from "@/lib/env/server";
+import { renderClaim } from "@/server/claims/render-claim";
 import { sendClaim, type SendClaimResult } from "@/server/claims/send-claim";
 import { sendMail } from "@/server/email/send-mail";
+import { AFRI_INSURANCE } from "@/server/subscription/receipt/company";
+import { readLogo } from "@/server/subscription/receipt/render-receipt";
 import { describeError } from "@/server/travel/describe-error";
 
 /**
@@ -15,6 +18,9 @@ export async function submitClaimAction(data: unknown): Promise<SendClaimResult>
     {
       to: getClaimsAlertEmail(),
       sendMail,
+      renderPdf: renderClaim,
+      readLogo: () => readLogo(AFRI_INSURANCE),
+      now: () => new Date(),
       describeError,
       logError: (message) => console.error(message),
     },

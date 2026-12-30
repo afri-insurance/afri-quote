@@ -1,6 +1,7 @@
 import "server-only";
 
 import { resolveCashoutPayItem } from "@/lib/smobilpay/cashout-pay-item";
+import { logCollectError, wasRefused } from "@/lib/smobilpay/collect-error";
 import { smobilpayService } from "@/services/smobilpay.service";
 
 import type { CollectRequest, CollectResult } from "./start-payment";
@@ -15,20 +16,21 @@ function toProviderPhone(phone: string): string {
  * Reuses the existing Smobilpay service. No personal data is logged.
  */
 export async function collectWithSmobilpay(request: CollectRequest): Promise<CollectResult> {
-  const resolved = await resolveCashoutPayItem(request.channel);
-  if (!resolved.ok || !resolved.data) {
-    return { kind: "NOT_SENT" };
-  }
-
   let quoteId: string;
   try {
+    const payItem = await resolveCashoutPayItem(request.channel);
+    if (!payItem.ok || !payItem.data) {
+      logCollectError("quote", request, payItem.error);
+      return { kind: "NOT_SENT" };
+    }
     const quote = await smobilpayService.requestQuote({
       amount: request.amount,
-      payItemId: resolved.data.payItemId,
+      payItemId: payItem.data.payItemId,
     });
     quoteId = quote.quoteId;
-  } catch {
+  } catch (error) {
     // The quote failed: no request reached the customer's phone.
+    logCollectError("quote", request, error);
     return { kind: "NOT_SENT" };
   }
 
@@ -41,9 +43,17 @@ export async function collectWithSmobilpay(request: CollectRequest): Promise<Col
       serviceNumber: toProviderPhone(request.paymentPhone),
       trid: request.reference,
     });
+    if (!collection.ptn) {
+      logCollectError("collect", request, { code: "MISSING_PTN" });
+      return { kind: "UNKNOWN" };
+    }
     return { kind: "SENT", ptn: collection.ptn, providerStatus: String(collection.status) };
-  } catch {
-    // The request may have reached Smobilpay: it is checked later with our reference.
-    return { kind: "UNKNOWN" };
+  } catch (error) {
+    logCollectError("collect", request, error);
+    // Unless it was clearly refused, the request may have reached the
+    // customer: it is checked later with our reference.
+    return (await wasRefused(error, request.reference))
+      ? { kind: "NOT_SENT" }
+      : { kind: "UNKNOWN" };
   }
 }

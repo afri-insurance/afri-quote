@@ -44,6 +44,7 @@ function httpError(status: number): Error {
 describe("payment request sent to Smobilpay", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.resolvePayItem.mockResolvedValue({ ok: true, data: { payItemId: "ITEM-1" } });
     mocks.requestQuote.mockResolvedValue({ quoteId: "S3P-QUOTE-1" });
     mocks.collect.mockResolvedValue({ ptn: "PTN-1", status: "PENDING" });

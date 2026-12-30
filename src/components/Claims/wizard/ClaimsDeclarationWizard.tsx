@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { submitClaimAction } from "@/actions/claims.actions";
 import { ClaimsFormStep1 } from "@/components/Claims/sections/ClaimsFormStep1";
 import { ClaimsFormStep2 } from "@/components/Claims/sections/ClaimsFormStep2";
+import { TrapField } from "@/components/Claims/sections/TrapField";
+import { appendBotCheck } from "@/lib/claims/bot-check";
 import { buildClaimFormData } from "@/lib/claims/claim-form-data";
 import { CLAIMS_FLOW_STEP } from "@/lib/constants/claims-flow";
 import { QUOTE_PORTAL_SUPPORT } from "@/lib/constants/quote-portal";
@@ -35,15 +37,28 @@ export function ClaimsDeclarationWizard({
   const [error, setError] = useState<keyof typeof ERROR_MESSAGES | null>(null);
   const [omittedFiles, setOmittedFiles] = useState<string[]>([]);
 
+  const trapRef = useRef<HTMLInputElement>(null);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+
   const updateForm = (patch: Partial<ClaimsDeclarationFormData>) => {
     setForm((prev) => ({ ...prev, ...patch }));
   };
 
   const handleSubmit = async () => {
+    // Read now: preparing the photos takes time, which is not time spent by the customer.
+    const botCheck = {
+      trap: trapRef.current?.value ?? "",
+      elapsedMs: performance.now() - shownAt.current,
+    };
     setIsSubmitting(true);
     setError(null);
     try {
-      const result = await submitClaimAction(await buildClaimFormData(form));
+      const data = await buildClaimFormData(form);
+      appendBotCheck(data, botCheck);
+      const result = await submitClaimAction(data);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -94,6 +109,7 @@ export function ClaimsDeclarationWizard({
 
   return (
     <>
+      <TrapField ref={trapRef} />
       {step === CLAIMS_FLOW_STEP.INFO ? (
         <ClaimsFormStep1
           form={form}

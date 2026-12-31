@@ -18,6 +18,7 @@ export const HEMLE: ProductConfig = {
     CHILD: { min: 12, max: 25 },
   },
   maxChildren: 6,
+  premiumLabel: "Prime annuelle TTC",
   generalTermsVersion: "hemle-cg-1",
   contractProposal: HEMLE_CONTRACT_PROPOSAL,
   toConfirm: [

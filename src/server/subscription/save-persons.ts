@@ -3,6 +3,7 @@ import {
   type Beneficiary,
   type BeneficiaryError,
 } from "./beneficiaries/validate-beneficiaries";
+import { getAgeRules } from "./persons/age-rules";
 import { getRequiredRoles } from "./persons/required-roles";
 import {
   validatePersons,
@@ -33,7 +34,7 @@ export interface PersonsUpdate {
   subscriptionId: string;
   userId: string;
   persons: CleanPerson[];
-  /** At least one. */
+  /** At least one, or none if the product has its own beneficiary (see beneficiaryRole). */
   beneficiaries: Beneficiary[];
   from: SubscriptionStatus;
   to: SubscriptionStatus;
@@ -128,10 +129,12 @@ export async function saveSubscriptionPersons(
   const checked = validatePersons({
     rawPersons: input.persons,
     requiredRoles,
-    ageRules: product.ageRules,
+    ageRules: getAgeRules(product, subscription.selection),
     today: dependencies.today(),
   });
-  const checkedBeneficiaries = validateBeneficiaries(input.beneficiaries);
+  const checkedBeneficiaries = product.beneficiaryRole
+    ? { ok: true as const, beneficiaries: [] }
+    : validateBeneficiaries(input.beneficiaries);
   if (!checked.ok || !checkedBeneficiaries.ok) {
     return {
       ok: false,

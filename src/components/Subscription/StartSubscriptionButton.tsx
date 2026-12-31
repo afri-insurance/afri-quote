@@ -11,7 +11,7 @@ import { startSubscriptionAction } from "@/actions/subscription.actions";
 interface StartSubscriptionButtonProps {
   productId: string;
   /** What the customer selected. The server re-checks it and computes the price. */
-  selection: Record<string, string | boolean>;
+  selection: Record<string, string | number | boolean>;
 }
 
 /** Messages shown to the customer, by error code. */

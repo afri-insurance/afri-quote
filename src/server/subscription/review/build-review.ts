@@ -3,6 +3,7 @@ import {
   type Beneficiary,
 } from "../beneficiaries/validate-beneficiaries";
 import type { SubscriptionPageData } from "../load-subscription-page";
+import { ageOn } from "../persons/field-rules";
 import { getRequiredRoles } from "../persons/required-roles";
 import {
   describeSelection,
@@ -40,11 +41,11 @@ export interface SubscriptionReview {
   productId: string;
   productName: string;
   selection: SelectionLine[];
-  /** Annual premium in FCFA, computed by the server. */
+  /** Amount paid online in FCFA, computed by the server. */
   premiumAmount: number;
   /** Policyholder first, then spouse, parent and children. */
   persons: ReviewPerson[];
-  /** At least one. */
+  /** At least one, or none if the product has its own beneficiary (see beneficiaryRole). */
   beneficiaries: Beneficiary[];
   /** Versions of the documents the customer can read before signing. */
   documents: { proposalVersion: string; generalTermsVersion: string };
@@ -82,6 +83,7 @@ export function maskCameroonMobile(phone: string): string | null {
 export function buildSubscriptionReview(
   subscription: SubscriptionPageData,
   product: ProductConfig | null,
+  today: Date = new Date(),
 ): BuildReviewResult {
   // Only a subscription whose persons are saved can be reviewed and signed.
   if (subscription.status !== "DETAILS_COMPLETED") {
@@ -124,13 +126,22 @@ export function buildSubscriptionReview(
 
   // None: saved before a beneficiary was required, the customer must name one.
   const { beneficiaries } = subscription;
-  if (!sharesAreComplete(beneficiaries.map((line) => line.sharePercent))) {
+  if (
+    !product.beneficiaryRole &&
+    !sharesAreComplete(beneficiaries.map((line) => line.sharePercent))
+  ) {
     return INVALID_DATA;
   }
 
   const holder = persons[0];
   // Saved before they were asked: the customer must add them.
   if (holder.address === null || holder.occupation === null) {
+    return INVALID_DATA;
+  }
+  // The quote was changed for another age, or a birthday passed: the price of
+  // the quote would be wrong.
+  const pricedAge = product.pricedAge?.(subscription.selection) ?? null;
+  if (pricedAge !== null && ageOn(new Date(holder.birthDate), today) !== pricedAge) {
     return INVALID_DATA;
   }
   const signaturePhoneMasked =

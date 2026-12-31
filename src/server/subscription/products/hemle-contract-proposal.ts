@@ -76,6 +76,12 @@ export const HEMLE_CONTRACT_PROPOSAL: ContractProposalConfig = {
   ],
   purpose:
     'Le présent contrat AFRI HEMLE a pour objet, en cas de décès toutes causes d\'un assuré couvert pendant la période de garantie, le versement au(x) bénéficiaire(s) d\'un capital forfaitaire dit "Capital Frais Funéraires", fixé par la formule et l\'option souscrites.',
+  labels: {
+    beneficiaries: "Bénéficiaires en cas de décès",
+    cover: "Capital garanti",
+    premium: "Prime annuelle",
+    total: "Total prime annuelle TTC",
+  },
   waitingPeriodMonths: WAITING_PERIOD_MONTHS,
   contractLife: [
     { label: "Date d'effet", value: "À la date du paiement" },

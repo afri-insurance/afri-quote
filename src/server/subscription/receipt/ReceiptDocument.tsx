@@ -37,7 +37,7 @@ export function ReceiptDocument({ receipt, logo }: { receipt: Receipt; logo: Buf
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Personnes assurées</Text>
+          <Text style={styles.sectionTitle}>{receipt.personsTitle}</Text>
           {receipt.persons.map((person, index) => (
             <PdfLine key={index} label={person.roleLabel} value={person.fullName} />
           ))}

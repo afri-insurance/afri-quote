@@ -6,7 +6,8 @@ import Badge from "@/components/ui/badge/Badge";
 import { BENEFICIARIES_TITLE } from "@/lib/subscription/beneficiary-form-text";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 import type { Beneficiary } from "@/server/subscription/beneficiaries/validate-beneficiaries";
-import { ROLE_LABELS } from "@/server/subscription/receipt/build-receipt";
+import type { InsuredRole } from "@/server/subscription/products/types";
+import { personsTitle, roleLabel } from "@/server/subscription/receipt/build-receipt";
 import type { ReviewPerson } from "@/server/subscription/review/build-review";
 
 /** Same green as the completed steps of the progress bar. */
@@ -34,7 +35,13 @@ function ReviewSection({
   );
 }
 
-function PersonCard({ person }: { person: ReviewPerson }) {
+function PersonCard({
+  person,
+  beneficiaryRole,
+}: {
+  person: ReviewPerson;
+  beneficiaryRole?: InsuredRole;
+}) {
   const details = [
     { label: "Téléphone", value: person.phone },
     { label: "N° de CNI ou de passeport", value: person.idDocumentNumber },
@@ -58,7 +65,7 @@ function PersonCard({ person }: { person: ReviewPerson }) {
               {person.firstName} {person.lastName}
             </p>
             <Badge size="sm" color="light">
-              {ROLE_LABELS[person.role]}
+              {roleLabel(person.role, beneficiaryRole)}
             </Badge>
           </div>
           <p className="text-gray-600 wrap-anywhere">
@@ -80,19 +87,21 @@ function PersonCard({ person }: { person: ReviewPerson }) {
   );
 }
 
-/** Insured persons, as reviewed before signing. */
+/** Persons of the contract, as reviewed before signing. `beneficiaryRole`: see ProductConfig. */
 export function PersonsReview({
   persons,
+  beneficiaryRole,
   editHref,
 }: {
   persons: readonly ReviewPerson[];
+  beneficiaryRole?: InsuredRole;
   editHref: string;
 }) {
   return (
-    <ReviewSection title="Personnes assurées" editHref={editHref}>
+    <ReviewSection title={personsTitle(beneficiaryRole)} editHref={editHref}>
       <ul className="space-y-4">
         {persons.map((person, index) => (
-          <PersonCard key={index} person={person} />
+          <PersonCard key={index} person={person} beneficiaryRole={beneficiaryRole} />
         ))}
       </ul>
     </ReviewSection>

@@ -34,8 +34,9 @@ const ERROR_MESSAGES: Record<PersonErrorCode, string> = {
   INVALID_OCCUPATION: "Merci d'indiquer votre profession (ex. commerçante).",
 };
 
-export function roleTitle(role: InsuredRole): string {
-  return ROLE_TITLES[role];
+/** `beneficiaryRole`: see ProductConfig. */
+export function roleTitle(role: InsuredRole, beneficiaryRole?: InsuredRole): string {
+  return role === beneficiaryRole ? `${ROLE_TITLES[role]} bénéficiaire` : ROLE_TITLES[role];
 }
 
 /** `ageHint`: ages accepted for this person, added to the message about the age. */
@@ -49,7 +50,16 @@ export function personErrorMessage(
 
 /** Hint under the birth date, e.g. "Entre 18 et 65 ans". */
 export function ageHint(range: AgeRange | undefined): string | null {
-  return range ? `Entre ${range.min} et ${range.max} ans` : null;
+  if (!range) {
+    return null;
+  }
+  // One age only: the price of the quote was computed for it.
+  if (range.min === range.max) {
+    return `${range.min} ans, comme dans votre devis (sinon, refaites le devis)`;
+  }
+  return range.min === 0
+    ? `Moins de ${range.max + 1} ans`
+    : `Entre ${range.min} et ${range.max} ans`;
 }
 
 /** Fields shown for a role: contact details and ID numbers for the policyholder only. */

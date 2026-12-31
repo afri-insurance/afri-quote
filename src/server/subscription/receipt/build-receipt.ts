@@ -3,7 +3,7 @@ import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import type { Beneficiary } from "../beneficiaries/validate-beneficiaries";
 import { describeSelection, type SelectionLine } from "../pricing/describe-selection";
 import { getProduct } from "../products";
-import { INSURED_ROLES } from "../products/types";
+import { INSURED_ROLES, type InsuredRole } from "../products/types";
 import { contractDates } from "./contract-dates";
 
 /** A subscription that is paid, as saved in the database. */
@@ -56,19 +56,32 @@ export interface Receipt {
   selection: SelectionLine[];
   /** Policyholder first, then spouse, parent and children. */
   persons: (PaidPerson & { roleLabel: string; fullName: string })[];
-  /** Start of the contract and end of the waiting period. */
+  personsTitle: string;
+  /** False when the product has its own beneficiary, who is among the persons. */
+  hasNamedBeneficiaries: boolean;
+  /** Start of the contract, and end of the waiting period if there is one. */
   contractLines: SelectionLine[];
   amount: string;
   paymentMethod: string;
   ptn: string;
 }
 
-export const ROLE_LABELS: Record<string, string> = {
+const ROLE_LABELS: Record<string, string> = {
   POLICYHOLDER: "Assuré principal",
   SPOUSE: "Conjoint(e)",
   PARENT: "Parent",
   CHILD: "Enfant",
 };
+
+/** `beneficiaryRole`: see ProductConfig. */
+export function roleLabel(role: string, beneficiaryRole?: InsuredRole): string {
+  const label = ROLE_LABELS[role] ?? role;
+  return role === beneficiaryRole ? `${label} bénéficiaire` : label;
+}
+
+export function personsTitle(beneficiaryRole?: InsuredRole): string {
+  return beneficiaryRole ? "Assuré et bénéficiaire" : "Personnes assurées";
+}
 
 function roleOrder(role: string): number {
   return (INSURED_ROLES as readonly string[]).indexOf(role);
@@ -85,20 +98,20 @@ function formatPaidAt(date: Date): string {
 
 /** Pure function. Throws if there is no policyholder (never the case once signed). */
 export function buildReceipt(subscription: PaidSubscription): Receipt {
+  const product = getProduct(subscription.productId);
   const persons = [...subscription.persons]
     .sort((a, b) => roleOrder(a.role) - roleOrder(b.role))
     .map((person) => ({
       ...person,
-      roleLabel: ROLE_LABELS[person.role] ?? person.role,
+      roleLabel: roleLabel(person.role, product?.beneficiaryRole),
       fullName: `${person.firstName} ${person.lastName}`,
     }));
   const policyholder = persons.find((person) => person.role === "POLICYHOLDER");
   if (!policyholder) {
     throw new Error("The subscription has no policyholder.");
   }
-  const product = getProduct(subscription.productId);
-  const dates =
-    product && contractDates(subscription.paidAt, product.contractProposal.waitingPeriodMonths);
+  const waitingPeriodMonths = product?.contractProposal.waitingPeriodMonths ?? null;
+  const dates = product && contractDates(subscription.paidAt, waitingPeriodMonths ?? 0);
   return {
     reference: subscription.subscriptionId,
     date: formatPaidAt(subscription.paidAt),
@@ -106,10 +119,14 @@ export function buildReceipt(subscription: PaidSubscription): Receipt {
     productName: product?.name ?? subscription.productId,
     selection: describeSelection(subscription.productId, subscription.selection) ?? [],
     persons,
+    personsTitle: personsTitle(product?.beneficiaryRole),
+    hasNamedBeneficiaries: !product?.beneficiaryRole,
     contractLines: dates
       ? [
           { label: "Date d'effet", value: dates.effectiveDate },
-          { label: "Fin du délai de carence", value: dates.waitingPeriodEnd },
+          ...(waitingPeriodMonths === null
+            ? []
+            : [{ label: "Fin du délai de carence", value: dates.waitingPeriodEnd }]),
         ]
       : [],
     amount: formatAutoAmount(subscription.amount, "FCFA"),

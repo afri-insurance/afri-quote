@@ -81,7 +81,7 @@ export default async function SubscriptionSignaturePage({
             currentStep={SIGNATURE_STEP}
             totalSteps={SUBSCRIPTION_STEP_LABELS.length}
             stepLabels={SUBSCRIPTION_STEP_LABELS}
-            showContractStep
+            showReceiptStep
           />
         }
         aside={

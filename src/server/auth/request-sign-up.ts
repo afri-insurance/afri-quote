@@ -1,6 +1,7 @@
 import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 import type { AuthEmail } from "./auth-mailer";
+import { buildAuthEmail } from "./build-auth-email";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Size of the email column in the database. */
@@ -58,7 +59,7 @@ export async function requestSignUp(
 }
 
 function buildSignUpEmail(to: string, link: string): AuthEmail {
-  return buildEmail({
+  return buildAuthEmail({
     to,
     subject: "Créez votre compte – Afri Insurance",
     message:
@@ -70,58 +71,13 @@ function buildSignUpEmail(to: string, link: string): AuthEmail {
 }
 
 function buildAccountExistsEmail(to: string, link: string): AuthEmail {
-  return buildEmail({
+  return buildAuthEmail({
     to,
     subject: "Vous avez déjà un compte – Afri Insurance",
     message:
       "Une création de compte a été demandée avec votre adresse email, mais vous avez déjà un compte. Il vous suffit de vous connecter :",
     button: "Me connecter",
     link,
-    note: "Mot de passe oublié ? Cliquez sur « Définir mon mot de passe » sur la page de connexion. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.",
+    note: "Si vous ne connaissez plus votre mot de passe, cliquez sur « Mot de passe oublié ? » sur la page de connexion. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.",
   });
-}
-
-/** Every text comes from us, only the link needs escaping. */
-function buildEmail(content: {
-  to: string;
-  subject: string;
-  message: string;
-  button: string;
-  link: string;
-  note: string;
-}): AuthEmail {
-  const { to, subject, message, button, link, note } = content;
-  return {
-    to,
-    subject,
-    text: [
-      "Bonjour,",
-      "",
-      message,
-      "",
-      link,
-      "",
-      note,
-      "",
-      "Cordialement,",
-      "L'équipe Afri Insurance",
-    ].join("\n"),
-    html: `
-      <div style="font-family:sans-serif;max-width:560px;margin:auto">
-        <p>Bonjour,</p>
-        <p>${message}</p>
-        <p style="margin:32px 0">
-          <a
-            href="${link.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
-            style="display:inline-block;padding:12px 28px;background:#1a56db;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;font-size:15px"
-          >
-            ${button}
-          </a>
-        </p>
-        <p><small style="color:#6b7280">${note}</small></p>
-        <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0"/>
-        <p style="color:#6b7280;font-size:13px">Cordialement,<br/>L'équipe Afri Insurance</p>
-      </div>
-    `,
-  };
 }

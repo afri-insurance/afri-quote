@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Créer un compte – Afri Insurance",
+  title: "Inscription – Afri Insurance",
   description: "Créez votre espace client Afri Insurance",
 };
 

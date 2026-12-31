@@ -109,3 +109,28 @@ describe("subscription pages, for Afrikids Etudes", () => {
     expect(await show(PaymentPage)).not.toContain("cotisation");
   });
 });
+
+describe("end of a subscription, for both products", () => {
+  it.each([
+    ["etudes", { age: AGE, paymentYears: 10, serviceYears: 4, annuity: 1_000_000 }],
+    ["hemle", { formula: "CAPI", option: "ESSENTIEL", withChild: false }],
+  ])("offers the receipt now and the contract later (%s)", async (productId, selection) => {
+    mocks.load.mockResolvedValue({
+      id: "sub-1",
+      productId,
+      selection,
+      premiumAmount: 4_500,
+      status: "PAID",
+      persons: [],
+      beneficiaries: [],
+      customerEmail: "client@example.com",
+    });
+    for (const page of [PaymentPage, SubscriptionPage]) {
+      const html = await show(page);
+      expect(html).toContain("Votre reçu");
+      expect(html).toContain("Télécharger mon reçu");
+      expect(html).toContain("Votre contrat sera établi dans les 48 heures");
+      expect(html).not.toContain("Téléchargez-le");
+    }
+  });
+});

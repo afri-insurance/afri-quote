@@ -26,11 +26,15 @@ import type {
 interface HemleQuoteFormStepProps {
   initialForm?: HemleQuoteFormInput | null;
   onSubmit: (form: HemleQuoteFormInput, quote: HemleQuoteResult) => void;
+  submitLabel?: string;
+  isSubmitting?: boolean;
 }
 
 export function HemleQuoteFormStep({
   initialForm,
   onSubmit,
+  submitLabel = "Obtenir un devis",
+  isSubmitting = false,
 }: HemleQuoteFormStepProps) {
   const formuleOptions = useMemo(() => getHemleFormuleOptions(), []);
 
@@ -159,7 +163,8 @@ export function HemleQuoteFormStep({
       <QuoteStepNavigation
         showPrevious={false}
         onNext={handleSubmit}
-        nextLabel="Obtenir un devis"
+        nextLabel={submitLabel}
+        isSubmitting={isSubmitting}
         nextDisabled={!canSubmit}
       />
     </div>

@@ -10,6 +10,10 @@ import { authOptions } from "@/auth";
 import { getSignatureCodeSecret } from "@/lib/env/server";
 import { readClientIp } from "@/lib/http/client-ip";
 import { sendSms } from "@/server/sms/send-sms";
+import {
+  changeSubscriptionChoice,
+  type ChangeChoiceResult,
+} from "@/server/subscription/change-choice";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
 import { getSubscribableProduct } from "@/server/subscription/products";
 import { prismaPersonsStore } from "@/server/subscription/prisma-persons-store";
@@ -88,6 +92,27 @@ export async function startSubscriptionAction(
       now: () => new Date(),
     },
     { productId, selection },
+  );
+}
+
+/**
+ * Server action called by "Modifier mes choix".
+ * Public endpoint: both parameters are unknown and checked on the server;
+ * only the owner can change the choice, and only before signing.
+ */
+export async function changeSubscriptionChoiceAction(
+  subscriptionId: unknown,
+  selection: unknown,
+): Promise<ChangeChoiceResult> {
+  return changeSubscriptionChoice(
+    {
+      getSignedInUserId,
+      findOwnedProductId: async (id, userId) =>
+        (await loadOwnedSubscription(id, userId))?.productId ?? null,
+      findSubscribableProduct: getSubscribableProduct,
+      runExclusively: runSubscriptionCreation,
+    },
+    { subscriptionId, selection },
   );
 }
 

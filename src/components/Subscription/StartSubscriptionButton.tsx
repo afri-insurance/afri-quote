@@ -58,11 +58,12 @@ export function StartSubscriptionButton({
         }
 
         if (result.error === "NOT_SIGNED_IN") {
-          // Back to this exact quote step after signing in.
+          // Most visitors have no account: the sign-up page also links to the
+          // sign-in one. Both come back to this exact quote step.
           const query = searchParams.toString();
           const currentUrl = query ? `${pathname}?${query}` : pathname;
           router.push(
-            `/auth/signin?callbackUrl=${encodeURIComponent(currentUrl)}`,
+            `/auth/signup?callbackUrl=${encodeURIComponent(currentUrl)}`,
           );
           return;
         }

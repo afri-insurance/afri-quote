@@ -57,7 +57,7 @@ export default async function SubscriptionPaymentPage({
             currentStep={initialState === "PAID" ? PAYMENT_STEP + 1 : PAYMENT_STEP}
             totalSteps={SUBSCRIPTION_STEP_LABELS.length}
             stepLabels={SUBSCRIPTION_STEP_LABELS}
-            showContractStep
+            showReceiptStep
           />
         }
         aside={

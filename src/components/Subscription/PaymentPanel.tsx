@@ -111,6 +111,7 @@ export function PaymentPanel({
         <h2 className="text-lg font-bold text-green-800">Paiement confirmé</h2>
         <p className="text-sm">
           Nous avons bien reçu votre paiement de {formatAutoAmount(premiumAmount, "FCFA")}.
+          Vous pouvez télécharger votre reçu dès maintenant.
         </p>
         {paymentNotice && <p className="text-sm">{paymentNotice}</p>}
         <p className="text-sm font-semibold">{CONTRACT_NOTICE}</p>

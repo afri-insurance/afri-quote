@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Mot de passe oublié – Afri Insurance",
-  description: "Réinitialisez ou créez votre mot de passe Afri Insurance",
+  description: "Recevez un lien pour choisir un nouveau mot de passe Afri Insurance",
 };
 
 export default function ForgotPassword() {

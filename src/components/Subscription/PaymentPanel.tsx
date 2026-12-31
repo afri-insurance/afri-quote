@@ -31,6 +31,8 @@ interface PaymentPanelProps {
   subscriptionId: string;
   /** Shown only: the server charges the amount saved in the database. */
   premiumAmount: number;
+  /** What the payment is for, when the product has something to say. */
+  paymentNotice?: string;
   initialState: InitialPaymentState;
 }
 
@@ -39,7 +41,12 @@ interface PaymentPanelProps {
  * The state always comes from the server, which asks Smobilpay:
  * nothing here decides that a payment succeeded.
  */
-export function PaymentPanel({ subscriptionId, premiumAmount, initialState }: PaymentPanelProps) {
+export function PaymentPanel({
+  subscriptionId,
+  premiumAmount,
+  paymentNotice,
+  initialState,
+}: PaymentPanelProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isStarting, startTransition] = useTransition();
@@ -104,7 +111,9 @@ export function PaymentPanel({ subscriptionId, premiumAmount, initialState }: Pa
         <h2 className="text-lg font-bold text-green-800">Paiement confirmé</h2>
         <p className="text-sm">
           Nous avons bien reçu votre paiement de {formatAutoAmount(premiumAmount, "FCFA")}.
+          Vous pouvez télécharger votre reçu dès maintenant.
         </p>
+        {paymentNotice && <p className="text-sm">{paymentNotice}</p>}
         <p className="text-sm font-semibold">{CONTRACT_NOTICE}</p>
         <a
           href={`/souscription/${encodeURIComponent(subscriptionId)}/recu`}
@@ -178,6 +187,7 @@ export function PaymentPanel({ subscriptionId, premiumAmount, initialState }: Pa
 
   return (
     <form onSubmit={handlePay} noValidate className={PANEL_CLASS}>
+      {paymentNotice && <p className="text-sm">{paymentNotice}</p>}
       <fieldset disabled={isStarting} className="space-y-2">
         <legend className="mb-2 text-sm font-semibold">Moyen de paiement</legend>
         <div className="grid gap-3 sm:grid-cols-2">

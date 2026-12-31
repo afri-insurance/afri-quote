@@ -5,7 +5,7 @@ import type { SubscriptionStatus } from "./statuses";
 
 /** What the customer selected, checked and priced by the server. */
 export interface SubscriptionChoice {
-  selection: Record<string, string | boolean>;
+  selection: Record<string, string | number | boolean>;
   premiumAmount: number;
 }
 

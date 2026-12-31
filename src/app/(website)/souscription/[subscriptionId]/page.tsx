@@ -8,9 +8,11 @@ import { QuotePageLayout } from "@/components/Quote/layout/QuotePageLayout";
 import { ProgressBar } from "@/components/Quote/wizard/ProgressBar";
 import { InsuredPersonsForm } from "@/components/Subscription/InsuredPersonsForm";
 import { SubscriptionSummaryAside } from "@/components/Subscription/SubscriptionSummaryAside";
-import { ageHint } from "@/lib/subscription/person-form-text";
+import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
+import { ageHint, roleTitle } from "@/lib/subscription/person-form-text";
 import { SUBSCRIPTION_STEP_LABELS } from "@/lib/subscription/subscription-display";
 import { loadOwnedSubscription } from "@/server/subscription/load-subscription-page";
+import { getAgeRules } from "@/server/subscription/persons/age-rules";
 import { getRequiredRoles } from "@/server/subscription/persons/required-roles";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
 import { getProduct } from "@/server/subscription/products";
@@ -36,13 +38,14 @@ const CURRENT_STEP: Record<SubscriptionStatus, number> = {
 const PAYMENT_LINK_LABELS: Partial<Record<SubscriptionStatus, string>> = {
   SIGNED: "Passer au paiement",
   PAYMENT_PENDING: "Suivre mon paiement",
+  PAID: "Télécharger mon reçu",
 };
 
 /** Message shown once the persons can no longer be changed. */
 const LOCKED_MESSAGES: Partial<Record<SubscriptionStatus, string>> = {
   SIGNED: "Votre demande est signée. Il ne reste plus que le paiement.",
   PAYMENT_PENDING: "Votre paiement est en cours de traitement.",
-  PAID: "Votre paiement est confirmé. Votre contrat est en préparation.",
+  PAID: `Votre paiement est confirmé. ${CONTRACT_NOTICE}`,
   CONTRACT_ISSUED: "Votre contrat est émis. Vous l'avez reçu par email.",
   CANCELLED: "Cette souscription a été abandonnée.",
 };
@@ -70,6 +73,7 @@ export default async function SubscriptionPage({
   const product = getProduct(subscription.productId);
   const summary = describeSelection(subscription.productId, subscription.selection) ?? [];
   const roles = getRequiredRoles(subscription.productId, subscription.selection) ?? [];
+  const ageRules = product ? getAgeRules(product, subscription.selection) : {};
   const isEditable =
     subscription.status === "DRAFT" || subscription.status === "DETAILS_COMPLETED";
 
@@ -100,13 +104,14 @@ export default async function SubscriptionPage({
             currentStep={CURRENT_STEP[subscription.status]}
             totalSteps={SUBSCRIPTION_STEP_LABELS.length}
             stepLabels={SUBSCRIPTION_STEP_LABELS}
-            showContractStep
+            showReceiptStep
           />
         }
         aside={
           <SubscriptionSummaryAside
             productName={product?.name ?? subscription.productId}
             lines={summary}
+            premiumLabel={product?.premiumLabel}
             premiumAmount={subscription.premiumAmount}
           />
         }
@@ -118,8 +123,10 @@ export default async function SubscriptionPage({
               subscriptionId={subscription.id}
               blocks={roles.map((role) => ({
                 role,
-                ageHint: ageHint(product?.ageRules[role]),
+                title: roleTitle(role, product?.beneficiaryRole),
+                ageHint: ageHint(ageRules[role]),
               }))}
+              asksBeneficiaries={!product?.beneficiaryRole}
               initialValues={initialValues}
               initialBeneficiaries={subscription.beneficiaries.map((beneficiary) => ({
                 ...beneficiary,

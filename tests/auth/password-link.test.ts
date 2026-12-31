@@ -21,7 +21,7 @@ vi.mock("@/lib/travel/fetch-policy-contract-for-email", () => ({
   fetchPolicyContractEmailAttachments: async () => [],
 }));
 
-import { resetUserPassword } from "@/actions/password-reset.actions";
+import { resetUserPassword, sendPasswordResetLink } from "@/actions/password-reset.actions";
 import { findAccount } from "@/server/auth/find-account";
 import type { TravelOrderRecord } from "@/server/travel/process-travel-order";
 import { sendTravelContractEmail } from "@/server/travel/travel-mailer";
@@ -39,7 +39,10 @@ describe("resetUserPassword", () => {
       email: EMAIL,
       expires: new Date(Date.now() + 1000),
     });
-    expect((await resetUserPassword("TOKEN", "long-password")).ok).toBe(true);
+    expect(await resetUserPassword("TOKEN", "long-password")).toMatchObject({
+      ok: true,
+      data: { email: EMAIL },
+    });
 
     const { where, create, update } = db.user.upsert.mock.calls[0][0];
     expect(where).toEqual({ email: EMAIL });
@@ -58,6 +61,48 @@ describe("resetUserPassword", () => {
       expect(db.user.upsert).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("sendPasswordResetLink", () => {
+  const account = { email: EMAIL, passwordHash: "hash", isGuest: false };
+
+  it.each([
+    ["/hemle?e=devis&f=CAPI", "/hemle?e=devis&f=CAPI"],
+    ["https://fake.example", "/dashboard"],
+    [undefined, "/dashboard"],
+  ])("sends a link that keeps the page to come back to (%s)", async (callbackUrl, expected) => {
+    db.user.findMany.mockResolvedValue([account]);
+    expect((await sendPasswordResetLink(` ${EMAIL.toUpperCase()} `, callbackUrl)).ok).toBe(true);
+
+    const { to, text } = sendMail.mock.calls[0][0];
+    expect(to).toBe(EMAIL);
+    const link = new URL(text.match(/https:\S+/)[0]);
+    expect(link.pathname).toBe("/auth/reset-password");
+    expect(link.searchParams.get("token")).toBe(
+      db.passwordResetToken.create.mock.calls[0][0].data.token,
+    );
+    expect(link.searchParams.get("callbackUrl")).toBe(expected);
+  });
+
+  it("gives the same answer without an account, and sends nothing", async () => {
+    db.user.findMany.mockResolvedValue([]);
+    expect((await sendPasswordResetLink(EMAIL)).ok).toBe(true);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("never writes the address in the logs", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.user.findMany.mockResolvedValue([account]);
+    sendMail.mockRejectedValue(new Error(`Rejected: ${EMAIL}`));
+    expect((await sendPasswordResetLink(EMAIL)).ok).toBe(false);
+    expect(log).toHaveBeenCalledOnce();
+    expect(JSON.stringify(log.mock.calls)).not.toContain(EMAIL);
+    log.mockRestore();
+  });
+
+  it.each(["", "  ", null, 12])("refuses %j", async (email) => {
+    expect((await sendPasswordResetLink(email)).ok).toBe(false);
+  });
 });
 
 describe("findAccount", () => {

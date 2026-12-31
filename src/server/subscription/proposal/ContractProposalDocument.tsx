@@ -87,7 +87,10 @@ function Lines({ lines }: { lines: readonly SelectionLine[] }) {
 
 const SECTIONS: Record<
   ProposalSection,
-  { title: string; render: (proposal: ContractProposal) => ReactNode }
+  {
+    title: string | ((proposal: ContractProposal) => string);
+    render: (proposal: ContractProposal) => ReactNode;
+  }
 > = {
   SUBSCRIBER: {
     title: "Souscripteur",
@@ -101,7 +104,7 @@ const SECTIONS: Record<
           { title: "Qualité", flex: 2 },
           { title: "Nom et prénoms", flex: 4 },
           { title: "Date et lieu de naissance", flex: 3 },
-          { title: "Capital garanti", flex: 2, align: "right" },
+          { title: proposal.labels.cover, flex: 2, align: "right" },
         ]}
         rows={proposal.insured.map((person) => [
           person.roleLabel,
@@ -113,7 +116,7 @@ const SECTIONS: Record<
     ),
   },
   BENEFICIARIES: {
-    title: "Bénéficiaires en cas de décès",
+    title: (proposal) => proposal.labels.beneficiaries,
     render: (proposal) => <Lines lines={proposal.beneficiaries} />,
   },
   PURPOSE: {
@@ -131,8 +134,8 @@ const SECTIONS: Record<
         <Table
           columns={[
             { title: "Garantie", flex: 4 },
-            { title: "Capital garanti", flex: 3, align: "right" },
-            { title: "Prime annuelle", flex: 2, align: "right" },
+            { title: proposal.labels.cover, flex: 3, align: "right" },
+            { title: proposal.labels.premium, flex: 2, align: "right" },
           ]}
           rows={proposal.guarantees.map((guarantee) => [
             guarantee.label,
@@ -141,7 +144,7 @@ const SECTIONS: Record<
           ])}
         />
         <View style={{ ...pdfStyles.total, marginTop: 8 }} wrap={false}>
-          <Text>Total prime annuelle TTC</Text>
+          <Text>{proposal.labels.total}</Text>
           <Text>{toPdfText(proposal.total)}</Text>
         </View>
       </>
@@ -163,6 +166,11 @@ const SECTIONS: Record<
     ),
   },
 };
+
+function sectionTitle(id: ProposalSection, proposal: ContractProposal): string {
+  const { title } = SECTIONS[id];
+  return typeof title === "string" ? title : title(proposal);
+}
 
 /** What the customer reads before signing. The product chooses the sections. */
 export function ContractProposalDocument({
@@ -187,7 +195,7 @@ export function ContractProposalDocument({
           // Only the legal notices can be long enough to need two pages.
           <View key={id} style={pdfStyles.section} wrap={id === "LEGAL"}>
             <Text style={pdfStyles.sectionTitle} minPresenceAhead={60}>
-              {SECTIONS[id].title}
+              {sectionTitle(id, proposal)}
             </Text>
             {SECTIONS[id].render(proposal)}
           </View>

@@ -47,6 +47,22 @@ describe("calculateEtudesQuote", () => {
     expect(result.ok && result.quote.breakdown.rente_annuelle).toBe(1_000_000);
   });
 
+  it("prices another annuity in proportion, rounded to the franc", () => {
+    const monthly = (rente_annuelle: number) => {
+      const result = calculateEtudesQuote({
+        age: 40,
+        duree_paiement: 10,
+        duree_service: 4,
+        rente_annuelle,
+      });
+      return result.ok ? result.quote.breakdown.cotisation_mensuelle : result.error.code;
+    };
+    expect(monthly(2_000_000)).toBe(74_352);
+    expect(monthly(333_333)).toBe(12_392);
+    expect(monthly(0)).toBe("INVALID_RENTE");
+    expect(monthly(Number.NaN)).toBe("INVALID_RENTE");
+  });
+
   it("finds an amount for every combination offered by the form", () => {
     let count = 0;
     for (const service of getEtudesDureeServiceOptions()) {

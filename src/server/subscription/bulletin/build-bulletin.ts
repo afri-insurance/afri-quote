@@ -13,6 +13,25 @@ export interface Bulletin {
   steps: string[];
 }
 
+type Section = Bulletin["sections"][number];
+
+function beneficiariesSection(beneficiaries: PaidSubscription["beneficiaries"]): Section {
+  return {
+    title: "Bénéficiaires en cas de décès",
+    rows:
+      beneficiaries.length === 0
+        ? [["Aucun bénéficiaire désigné", DEFAULT_BENEFICIARIES]]
+        : beneficiaries.map((beneficiary, index): Row => [
+            `Bénéficiaire ${index + 1}`,
+            [
+              beneficiary.fullName,
+              `Lien : ${beneficiary.relationship}`,
+              `Part : ${beneficiary.sharePercent} %`,
+            ].join("\n"),
+          ]),
+  };
+}
+
 /** Pure function. */
 export function buildBulletin(subscription: PaidSubscription, receipt: Receipt): Bulletin {
   const { policyholder } = receipt;
@@ -45,7 +64,7 @@ export function buildBulletin(subscription: PaidSubscription, receipt: Receipt):
         ],
       },
       {
-        title: "Personnes assurées",
+        title: receipt.personsTitle,
         rows: receipt.persons.map((person): Row => [
           person.roleLabel,
           [
@@ -55,20 +74,7 @@ export function buildBulletin(subscription: PaidSubscription, receipt: Receipt):
           ].join("\n"),
         ]),
       },
-      {
-        title: "Bénéficiaires en cas de décès",
-        rows:
-          beneficiaries.length === 0
-            ? [["Aucun bénéficiaire désigné", DEFAULT_BENEFICIARIES]]
-            : beneficiaries.map((beneficiary, index): Row => [
-                `Bénéficiaire ${index + 1}`,
-                [
-                  beneficiary.fullName,
-                  `Lien : ${beneficiary.relationship}`,
-                  `Part : ${beneficiary.sharePercent} %`,
-                ].join("\n"),
-              ]),
-      },
+      ...(receipt.hasNamedBeneficiaries ? [beneficiariesSection(beneficiaries)] : []),
       {
         title: "Paiement",
         rows: [

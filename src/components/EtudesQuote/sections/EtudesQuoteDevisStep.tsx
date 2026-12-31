@@ -1,9 +1,11 @@
 "use client";
 
 import { QuoteDownloadStep } from "@/components/Quote/sections/QuoteDownloadStep";
+import { StartSubscriptionButton } from "@/components/Subscription/StartSubscriptionButton";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 import { buildQuoteDocument } from "@/lib/quote/download-quote-document";
+import { getSubscribableProduct } from "@/server/subscription/products";
 import type { EtudesQuoteResult } from "@/types/etudes-insurance";
 
 interface EtudesQuoteDevisStepProps {
@@ -50,13 +52,34 @@ export function EtudesQuoteDevisStep({
     amountValue: amount,
   });
 
+  // Display only: the server checks the switch again when the button is used.
+  const canSubscribe = getSubscribableProduct("etudes") !== null;
+
   return (
     <QuoteDownloadStep
+      description={
+        canSubscribe
+          ? "Souscrivez en ligne en payant votre première cotisation mensuelle, ou téléchargez votre devis indicatif."
+          : undefined
+      }
       filename="devis-afrikids-etudes.txt"
       documentContent={documentContent}
       summaryAmountLabel="Cotisation mensuelle"
       summaryAmountValue={amount}
       onBack={onBack}
+      primaryAction={
+        canSubscribe ? (
+          <StartSubscriptionButton
+            productId="etudes"
+            selection={{
+              age: breakdown.age,
+              paymentYears: breakdown.duree_paiement,
+              serviceYears: breakdown.duree_service,
+              annuity: breakdown.rente_annuelle,
+            }}
+          />
+        ) : undefined
+      }
     />
   );
 }

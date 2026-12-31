@@ -4,6 +4,8 @@ import type { SelectionLine } from "@/server/subscription/pricing/describe-selec
 interface SubscriptionSummaryAsideProps {
   productName: string;
   lines: readonly SelectionLine[];
+  /** Name of the amount: it depends on the product. */
+  premiumLabel: string | undefined;
   premiumAmount: number;
 }
 
@@ -11,6 +13,7 @@ interface SubscriptionSummaryAsideProps {
 export function SubscriptionSummaryAside({
   productName,
   lines,
+  premiumLabel,
   premiumAmount,
 }: SubscriptionSummaryAsideProps) {
   return (
@@ -30,7 +33,7 @@ export function SubscriptionSummaryAside({
           </div>
         ))}
         <div className="flex justify-between gap-4 py-4">
-          <dt className="font-semibold">Prime annuelle TTC</dt>
+          <dt className="font-semibold">{premiumLabel ?? "Montant à payer"}</dt>
           <dd className="text-lg font-bold">
             {formatAutoAmount(premiumAmount, "FCFA")}
           </dd>

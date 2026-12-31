@@ -49,6 +49,21 @@ describe("PersonsReview", () => {
   });
 });
 
+describe("PersonsReview, for a child who is not insured", () => {
+  it("names the child as the beneficiary", () => {
+    const html = renderToStaticMarkup(
+      createElement(PersonsReview, {
+        persons: [HOLDER, CHILD],
+        beneficiaryRole: "CHILD",
+        editHref: "/edit",
+      }),
+    );
+    expect(html).toContain("Assuré et bénéficiaire");
+    expect(html).toContain("Enfant bénéficiaire");
+    expect(html).not.toContain("Personnes assurées");
+  });
+});
+
 describe("BeneficiariesReview", () => {
   it("shows each beneficiary with the share", () => {
     const render = (beneficiaries: Parameters<typeof BeneficiariesReview>[0]["beneficiaries"]) =>

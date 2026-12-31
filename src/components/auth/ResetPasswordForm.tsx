@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { resetUserPassword } from "@/actions/password-reset.actions";
-import { Button } from "@/components/ui/button";
+import Button from "@/components/ui/button/Button";
 import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 interface IResetForm {
@@ -18,10 +19,11 @@ export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get("token") ?? "";
-  const callback = `callbackUrl=${encodeURIComponent(getSafeCallbackUrl(searchParams.get("callbackUrl")))}`;
+  const callbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
+  const callback = `callbackUrl=${encodeURIComponent(callbackUrl)}`;
+  const isSignUp = searchParams.get("signup") === "1";
   // Une inscription n'a pas encore de compte : « mot de passe oublié » n'enverrait rien.
-  const newRequestUrl =
-    searchParams.get("signup") === "1" ? `/auth/signup?${callback}` : "/auth/forgot-password";
+  const newRequestUrl = `/auth/${isSignUp ? "signup" : "forgot-password"}?${callback}`;
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -69,6 +71,19 @@ export default function ResetPasswordForm() {
       return;
     }
 
+    // Inscription : le client est connecté et reprend directement où il en était.
+    if (isSignUp && result.data) {
+      const signedIn = await signIn("credentials", {
+        email: result.data.email,
+        password: data.password,
+        redirect: false,
+      }).catch(() => undefined);
+      if (signedIn?.ok && !signedIn.error) {
+        router.push(callbackUrl);
+        return;
+      }
+    }
+
     // Redirige vers la page de connexion avec un message de succès
     router.push(`/auth/signin?passwordCreated=1&${callback}`);
   };
@@ -106,10 +121,10 @@ export default function ResetPasswordForm() {
     <div className="flex flex-col flex-1 lg:w-1/2 w-full">
       <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
         <h1 className="mb-2 font-semibold text-gray-800 dark:text-white text-title-sm sm:text-title-md">
-          Créer mon mot de passe
+          {isSignUp ? "Créer mon compte" : "Choisir mon mot de passe"}
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-          Choisissez un mot de passe sécurisé (8 caractères minimum).
+          Choisissez votre mot de passe (8 caractères minimum), puis confirmez-le.
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -119,7 +134,7 @@ export default function ResetPasswordForm() {
               htmlFor="password"
               className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
             >
-              Nouveau mot de passe <span className="text-red-500">*</span>
+              {isSignUp ? "Mot de passe" : "Nouveau mot de passe"} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input
@@ -190,8 +205,8 @@ export default function ResetPasswordForm() {
             </div>
           )}
 
-          <Button className="w-full" size="sm" disabled={isSubmitting}>
-            {isSubmitting ? "Enregistrement…" : "Définir mon mot de passe"}
+          <Button type="submit" className="w-full" size="sm" disabled={isSubmitting}>
+            {isSubmitting ? "Enregistrement…" : isSignUp ? "Créer mon compte" : "Enregistrer mon mot de passe"}
           </Button>
         </form>
       </div>

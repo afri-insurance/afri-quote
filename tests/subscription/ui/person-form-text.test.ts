@@ -30,6 +30,7 @@ describe("person form texts", () => {
     for (const role of INSURED_ROLES) {
       expect(roleTitle(role).length).toBeGreaterThan(0);
     }
+    expect(roleTitle("CHILD", "CHILD")).toBe("Enfant bénéficiaire");
   });
 
   it("has a customer message for every error code", () => {
@@ -40,6 +41,8 @@ describe("person form texts", () => {
 
   it("writes the age hint from the product rules", () => {
     expect(ageHint({ min: 18, max: 65 })).toBe("Entre 18 et 65 ans");
+    expect(ageHint({ min: 0, max: 20 })).toBe("Moins de 21 ans");
+    expect(ageHint({ min: 35, max: 35 })).toContain("35 ans, comme dans votre devis");
     expect(ageHint(undefined)).toBeNull();
   });
 

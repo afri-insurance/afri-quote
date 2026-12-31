@@ -9,13 +9,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
+import { AuthTabs } from "./AuthTabs";
+
 interface ICredentialsForm {
   email: string;
   password: string;
 }
 
 const ERROR_FANTOME =
-  "Votre compte a été créé lors de votre achat. Pour vous connecter, cliquez sur « Définir mon mot de passe » ci-dessous.";
+  "Votre compte a été créé lors de votre achat. Pour vous connecter, choisissez d'abord un mot de passe : cliquez sur « Mot de passe oublié ? ».";
 const ERROR_DEFAULT = "Email ou mot de passe incorrect.";
 
 export default function SignInForm() {
@@ -82,15 +84,17 @@ export default function SignInForm() {
           />
         </div>
 
-        <h1 className="mb-2 font-semibold text-gray-800 dark:text-white text-title-sm sm:text-title-md text-center">
-          Se connecter
+        <AuthTabs current="signin" callbackUrl={callbackUrl} />
+
+        <h1 className="mb-6 font-semibold text-gray-800 dark:text-white text-title-sm sm:text-title-md text-center">
+          Connexion à mon compte
         </h1>
 
         {/* Message de succès après création de mot de passe */}
         {passwordCreated && (
           <div className="rounded-lg bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800 p-3 mb-4">
             <p className="text-sm text-green-700 dark:text-green-400 font-medium">
-              Mot de passe créé avec succès. Connectez-vous maintenant.
+              Votre mot de passe est enregistré. Connectez-vous maintenant.
             </p>
           </div>
         )}
@@ -167,6 +171,14 @@ export default function SignInForm() {
             {errors.password && (
               <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>
             )}
+            <p className="mt-2 text-right text-sm">
+              <Link
+                href={`/auth/forgot-password?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+                className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </p>
           </div>
 
           {loginError && (
@@ -184,27 +196,6 @@ export default function SignInForm() {
             {isSubmitting ? "Connexion…" : "Se connecter"}
           </Button>
         </form>
-
-        {/* Forgot / first login link */}
-        <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400 flex flex-col items-center">
-          Première connexion ou mot de passe oublié ?{" "}
-          <Link
-            href="/auth/forgot-password"
-            className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
-          >
-            Définir mon mot de passe
-          </Link>
-        </p>
-
-        <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400 flex flex-col items-center">
-          Pas encore de compte ?{" "}
-          <Link
-            href={`/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-            className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
-          >
-            Créer un compte
-          </Link>
-        </p>
       </div>
     </div>
   );

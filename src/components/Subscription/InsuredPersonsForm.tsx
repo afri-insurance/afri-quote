@@ -8,7 +8,6 @@ import { saveSubscriptionPersonsAction } from "@/actions/subscription.actions";
 import {
   fieldsForRole,
   personErrorMessage,
-  roleTitle,
 } from "@/lib/subscription/person-form-text";
 import type { BeneficiaryError } from "@/server/subscription/beneficiaries/validate-beneficiaries";
 import type {
@@ -28,6 +27,7 @@ import { FormField } from "./FormField";
 /** One block of the form: a person to fill in. */
 export interface PersonBlock {
   role: InsuredRole;
+  title: string;
   ageHint: string | null;
 }
 
@@ -98,6 +98,8 @@ interface InsuredPersonsFormProps {
   subscriptionId: string;
   blocks: PersonBlock[];
   initialValues: Partial<Record<InsuredRole, Partial<PersonValues>>>;
+  /** False when the product has its own beneficiary, who is among the blocks. */
+  asksBeneficiaries: boolean;
   initialBeneficiaries: BeneficiaryValues[];
   alreadySaved: boolean;
 }
@@ -107,6 +109,7 @@ export function InsuredPersonsForm({
   subscriptionId,
   blocks,
   initialValues,
+  asksBeneficiaries,
   initialBeneficiaries,
   alreadySaved,
 }: InsuredPersonsFormProps) {
@@ -160,7 +163,7 @@ export function InsuredPersonsForm({
         const result = await saveSubscriptionPersonsAction(
           subscriptionId,
           persons,
-          beneficiaries,
+          asksBeneficiaries ? beneficiaries : [],
         );
 
         if (result.ok) {
@@ -210,7 +213,7 @@ export function InsuredPersonsForm({
           className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
         >
           <legend className="px-1 text-lg font-bold text-brand-secondary">
-            {roleTitle(block.role)}
+            {block.title}
           </legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {fieldsForRole(block.role).map((field) => {
@@ -234,11 +237,13 @@ export function InsuredPersonsForm({
         </fieldset>
       ))}
 
-      <BeneficiariesFields
-        values={beneficiaries}
-        errors={beneficiaryErrors}
-        onChange={changeBeneficiaries}
-      />
+      {asksBeneficiaries && (
+        <BeneficiariesFields
+          values={beneficiaries}
+          errors={beneficiaryErrors}
+          onChange={changeBeneficiaries}
+        />
+      )}
 
       {generalError && (
         <p role="alert" className="text-sm text-red-600">

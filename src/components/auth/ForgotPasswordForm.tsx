@@ -3,15 +3,19 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { sendPasswordResetLink } from "@/actions/password-reset.actions";
-import { Button } from "@/components/ui/button";
+import Button from "@/components/ui/button/Button";
+import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 interface IForgotForm {
   email: string;
 }
 
 export default function ForgotPasswordForm() {
+  const callbackUrl = getSafeCallbackUrl(useSearchParams().get("callbackUrl"));
+  const signInUrl = `/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`;
   const [sent, setSent] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -24,7 +28,7 @@ export default function ForgotPasswordForm() {
 
   const onSubmit = async (data: IForgotForm) => {
     setServerError(null);
-    const result = await sendPasswordResetLink(data.email);
+    const result = await sendPasswordResetLink(data.email, callbackUrl);
 
     if (!result.ok) {
       setServerError(result.error?.message ?? "Une erreur est survenue.");
@@ -65,7 +69,7 @@ export default function ForgotPasswordForm() {
 
           <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
             <Link
-              href="/auth/signin"
+              href={signInUrl}
               className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
             >
               ← Retour à la connexion
@@ -81,11 +85,11 @@ export default function ForgotPasswordForm() {
     <div className="flex flex-col flex-1 lg:w-1/2 w-full">
       <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
         <h1 className="mb-2 font-semibold text-gray-800 dark:text-white text-title-sm sm:text-title-md">
-          Définir mon mot de passe
+          Mot de passe oublié
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-          Renseignez votre adresse email. Si un compte lui est associé, vous
-          recevrez un lien pour créer ou réinitialiser votre mot de passe.
+          Renseignez l&apos;adresse email de votre compte. Vous recevrez un lien pour
+          choisir un nouveau mot de passe.
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -125,14 +129,14 @@ export default function ForgotPasswordForm() {
             </div>
           )}
 
-          <Button className="w-full" size="sm" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" size="sm" disabled={isSubmitting}>
             {isSubmitting ? "Envoi en cours…" : "Recevoir le lien"}
           </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
           <Link
-            href="/auth/signin"
+            href={signInUrl}
             className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
           >
             ← Retour à la connexion

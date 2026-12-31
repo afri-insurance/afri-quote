@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { requestSignUpAction } from "@/actions/sign-up.actions";
-import { Button } from "@/components/ui/button";
-import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
+import Button from "@/components/ui/button/Button";
+import { DEFAULT_CALLBACK_URL, getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
+
+import { AuthTabs } from "./AuthTabs";
 
 interface SignUpFields {
   email: string;
@@ -42,8 +43,10 @@ export default function SignUpForm() {
   return (
     <div className="flex flex-col flex-1 lg:w-1/2 w-full">
       <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto px-6">
+        <AuthTabs current="signup" callbackUrl={callbackUrl} />
+
         <h1 className="mb-2 font-semibold text-gray-800 dark:text-white text-title-sm sm:text-title-md">
-          Créer un compte
+          Créer mon compte
         </h1>
 
         {sentTo ? (
@@ -63,6 +66,8 @@ export default function SignUpForm() {
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
               Renseignez votre adresse email. Vous recevrez un lien pour la confirmer et
               choisir votre mot de passe.
+              {callbackUrl !== DEFAULT_CALLBACK_URL &&
+                " Vous reprendrez ensuite là où vous en étiez."}
             </p>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
@@ -112,16 +117,6 @@ export default function SignUpForm() {
             </form>
           </>
         )}
-
-        <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
-          Vous avez déjà un compte ?{" "}
-          <Link
-            href={`/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-            className="font-medium text-brand-500 hover:text-brand-600 underline underline-offset-2"
-          >
-            Se connecter
-          </Link>
-        </p>
       </div>
     </div>
   );

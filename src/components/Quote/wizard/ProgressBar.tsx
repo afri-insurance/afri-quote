@@ -9,8 +9,8 @@ interface ProgressBarProps {
   currentStep: number;
   totalSteps: number;
   stepLabels: string[];
-  /** Affiche l’étape finale « Contrat » (hors parcours 5 étapes voyage). */
-  showContractStep?: boolean;
+  /** Last step of a subscription: the receipt. The staff sends the contract later. */
+  showReceiptStep?: boolean;
 }
 
 function getStepState(index: number, currentStep: number): StepVisualState {
@@ -121,13 +121,13 @@ export function ProgressBar({
   currentStep,
   totalSteps,
   stepLabels,
-  showContractStep = false,
+  showReceiptStep = false,
 }: ProgressBarProps) {
   const steps = stepLabels.slice(0, totalSteps);
 
   return (
     <div className="mb-2 w-full" role="navigation" aria-label="Progression">
-      {/* Mobile : barres segmentées + Contrat */}
+      {/* Mobile : barres segmentées + Reçu */}
       <div className="lg:hidden">
         <div className="flex items-start gap-0.5">
           {steps.map((_, index) => (
@@ -138,7 +138,7 @@ export function ProgressBar({
               state={getStepState(index, currentStep)}
             />
           ))}
-          {showContractStep && (
+          {showReceiptStep && (
             <div className="flex w-10 shrink-0 flex-col items-center gap-1">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-secondary/25">
                 <FileText
@@ -148,7 +148,7 @@ export function ProgressBar({
                 />
               </span>
               <span className="text-center text-[10px] font-semibold leading-tight text-brand-primary">
-                Contrat
+                Reçu
               </span>
             </div>
           )}
@@ -162,7 +162,7 @@ export function ProgressBar({
           const status = statusLabel(state);
           const isLastWizardStep = index === steps.length - 1;
           const showConnectorAfter =
-            !isLastWizardStep || showContractStep;
+            !isLastWizardStep || showReceiptStep;
 
           return (
             <React.Fragment key={`${label}-${index}`}>
@@ -195,7 +195,7 @@ export function ProgressBar({
           );
         })}
 
-        {showContractStep && (
+        {showReceiptStep && (
           <div className="flex shrink-0 items-start gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-secondary/25">
               <FileText
@@ -206,10 +206,10 @@ export function ProgressBar({
             </span>
             <div className="min-w-0">
               <p className="text-xs font-bold leading-snug text-brand-primary">
-                Votre contrat
+                Votre reçu
               </p>
               <p className="text-[10px] leading-snug/80">
-                Téléchargez-le
+                Contrat envoyé sous 48 h
               </p>
             </div>
           </div>

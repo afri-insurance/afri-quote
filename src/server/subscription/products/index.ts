@@ -1,8 +1,9 @@
+import { ETUDES } from "./etudes";
 import { HEMLE } from "./hemle";
 import type { ProductConfig } from "./types";
 
 /** All products known for online subscription. */
-const PRODUCTS: readonly ProductConfig[] = [HEMLE];
+const PRODUCTS: readonly ProductConfig[] = [HEMLE, ETUDES];
 
 /**
  * Returns a product configuration from its identifier,

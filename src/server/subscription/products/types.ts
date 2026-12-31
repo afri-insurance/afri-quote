@@ -63,8 +63,10 @@ export interface ContractProposalConfig {
   sections: readonly ProposalSection[];
   /** What the contract is for, in one paragraph. */
   purpose: string;
-  /** Counted from the day of the payment. */
-  waitingPeriodMonths: number;
+  /** Titles that depend on the product. */
+  labels: { beneficiaries: string; cover: string; premium: string; total: string };
+  /** Counted from the day of the payment. Null: no waiting period. */
+  waitingPeriodMonths: number | null;
   /** Dates, duration...: what does not depend on the customer. */
   contractLife: readonly SelectionLine[];
   legalNotices: readonly string[];
@@ -85,8 +87,22 @@ export interface ProductConfig {
   onlineSubscriptionEnabled: boolean;
   /** Allowed ages, by role. A missing role is not accepted. */
   ageRules: Partial<Record<InsuredRole, AgeRange>>;
+  /**
+   * Age used to price a selection, when the price depends on it: the
+   * policyholder must have exactly this age.
+   */
+  pricedAge?: (selection: unknown) => number | null;
+  /**
+   * Role of the person who receives the benefit and is not insured. Without
+   * it, everyone is insured and the customer names the beneficiaries.
+   */
+  beneficiaryRole?: InsuredRole;
   /** Maximum number of insured children (0 if the product has none). */
   maxChildren: number;
+  /** Name of the amount paid online, beside the price. */
+  premiumLabel: string;
+  /** What the online payment is for, when it is not the whole premium. */
+  paymentNotice?: string;
   /**
    * General terms the customer reads and accepts before signing: the name of
    * the PDF in "documents/general-terms", without its extension.

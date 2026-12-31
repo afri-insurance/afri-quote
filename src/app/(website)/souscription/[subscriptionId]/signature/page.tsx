@@ -81,13 +81,14 @@ export default async function SubscriptionSignaturePage({
             currentStep={SIGNATURE_STEP}
             totalSteps={SUBSCRIPTION_STEP_LABELS.length}
             stepLabels={SUBSCRIPTION_STEP_LABELS}
-            showContractStep
+            showReceiptStep
           />
         }
         aside={
           <SubscriptionSummaryAside
             productName={review.productName}
             lines={review.selection}
+            premiumLabel={product.premiumLabel}
             premiumAmount={review.premiumAmount}
           />
         }
@@ -101,11 +102,17 @@ export default async function SubscriptionSignaturePage({
             </p>
           </div>
 
-          <PersonsReview persons={review.persons} editHref={detailsPage} />
-          <BeneficiariesReview
-            beneficiaries={review.beneficiaries}
+          <PersonsReview
+            persons={review.persons}
+            beneficiaryRole={product.beneficiaryRole}
             editHref={detailsPage}
           />
+          {!product.beneficiaryRole && (
+            <BeneficiariesReview
+              beneficiaries={review.beneficiaries}
+              editHref={detailsPage}
+            />
+          )}
 
           <ContractDocumentsSection
             subscriptionId={review.subscriptionId}

@@ -62,6 +62,8 @@ export interface Receipt {
   /** Start of the contract, and end of the waiting period if there is one. */
   contractLines: SelectionLine[];
   amount: string;
+  /** What the payment is for (see ProductConfig), null if there is nothing to say. */
+  paymentNotice: string | null;
   paymentMethod: string;
   ptn: string;
 }
@@ -130,6 +132,7 @@ export function buildReceipt(subscription: PaidSubscription): Receipt {
         ]
       : [],
     amount: formatAutoAmount(subscription.amount, "FCFA"),
+    paymentNotice: product?.paymentNotice ?? null,
     paymentMethod: subscription.channel === "om" ? "Orange Money" : "MTN Mobile Money",
     ptn: subscription.ptn ?? "non communiquée",
   };

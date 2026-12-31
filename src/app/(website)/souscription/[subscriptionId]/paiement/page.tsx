@@ -74,6 +74,7 @@ export default async function SubscriptionPaymentPage({
           <PaymentPanel
             subscriptionId={subscription.id}
             premiumAmount={subscription.premiumAmount}
+            paymentNotice={product?.paymentNotice}
             initialState={initialState}
           />
         </div>

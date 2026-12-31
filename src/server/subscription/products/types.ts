@@ -101,6 +101,8 @@ export interface ProductConfig {
   maxChildren: number;
   /** Name of the amount paid online, beside the price. */
   premiumLabel: string;
+  /** What the online payment is for, when it is not the whole premium. */
+  paymentNotice?: string;
   /**
    * General terms the customer reads and accepts before signing: the name of
    * the PDF in "documents/general-terms", without its extension.

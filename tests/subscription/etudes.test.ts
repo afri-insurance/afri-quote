@@ -6,6 +6,7 @@ import { buildBulletin } from "@/server/subscription/bulletin/build-bulletin";
 import { createSubscription } from "@/server/subscription/create-subscription";
 import { readGeneralTerms } from "@/server/subscription/general-terms/read-general-terms";
 import type { SubscriptionPageData } from "@/server/subscription/load-subscription-page";
+import { buildCustomerEmail } from "@/server/subscription/payment/confirmation-emails";
 import { getRequiredRoles } from "@/server/subscription/persons/required-roles";
 import { priceSelection } from "@/server/subscription/pricing";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
@@ -14,6 +15,7 @@ import { ETUDES } from "@/server/subscription/products/etudes";
 import { buildContractProposal } from "@/server/subscription/proposal/build-contract-proposal";
 import { renderContractProposal } from "@/server/subscription/proposal/render-contract-proposal";
 import { buildReceipt } from "@/server/subscription/receipt/build-receipt";
+import { ReceiptDocument } from "@/server/subscription/receipt/ReceiptDocument";
 import { buildSubscriptionReview } from "@/server/subscription/review/build-review";
 import { saveSubscriptionPersons, type PersonsUpdate } from "@/server/subscription/save-persons";
 
@@ -21,9 +23,9 @@ import { createFakeCreation } from "./fake-creation-store";
 import { PAID_SUBSCRIPTION } from "./receipt/fixtures";
 
 const TODAY = new Date("2026-12-30T10:00:00Z");
-/** 37 176 FCFA a month in the rate table: 446 112 FCFA for the first year. */
+/** 37 176 FCFA a month in the rate table. */
 const SELECTION = { age: 40, paymentYears: 10, serviceYears: 4, annuity: 1_000_000 };
-const PREMIUM = 446_112;
+const PREMIUM = 37_176;
 const plain = (text: string) => text.replace(/\s/g, " ");
 
 /** Invented data. */
@@ -79,7 +81,8 @@ describe("Afrikids Etudes: product", () => {
     expect(getSubscribableProduct("etudes")).toBeNull();
   });
 
-  it("has a file for its provisional general terms", async () => {
+  it("uses the general terms of Hemlé for now", async () => {
+    expect(ETUDES.generalTermsVersion).toBe("hemle-cg-1");
     expect((await readGeneralTerms(ETUDES.generalTermsVersion))?.subarray(0, 5).toString()).toBe(
       "%PDF-",
     );
@@ -95,7 +98,7 @@ describe("Afrikids Etudes: product", () => {
 });
 
 describe("Afrikids Etudes: price", () => {
-  it("is the first annual contribution, for a clean selection", () => {
+  it("is the first monthly contribution, for a clean selection", () => {
     expect(priceSelection("etudes", { ...SELECTION, premiumAmount: 1 })).toEqual({
       selection: SELECTION,
       premiumAmount: PREMIUM,
@@ -233,7 +236,7 @@ describe("Afrikids Etudes: documents", () => {
     expect(plain(proposal.guarantees[0].label)).toContain(
       "Cotisation : 37 176 FCFA par mois pendant 10 ans",
     );
-    expect(plain(proposal.total)).toBe("446 112 FCFA");
+    expect(plain(proposal.total)).toBe("37 176 FCFA");
     expect((await renderContractProposal(proposal)).subarray(0, 5).toString()).toBe("%PDF-");
   });
 
@@ -245,6 +248,25 @@ describe("Afrikids Etudes: documents", () => {
       "Enfant bénéficiaire",
     ]);
     expect(receipt.contractLines).toEqual([{ label: "Date d'effet", value: "25/12/2026" }]);
+  });
+
+  it("explains the payment in the email, for this product only", () => {
+    const etudes = buildCustomerEmail(buildReceipt(PAID));
+    const hemle = buildCustomerEmail(buildReceipt(PAID_SUBSCRIPTION));
+    for (const content of [etudes.text, etudes.html]) {
+      expect(content).toContain(ETUDES.paymentNotice);
+      expect(content).toContain("48 heures");
+    }
+    expect(hemle.text + hemle.html).not.toContain("cotisation");
+  });
+
+  it("explains the payment on the receipt, for this product only", () => {
+    const print = (subscription: typeof PAID_SUBSCRIPTION) =>
+      JSON.stringify(
+        ReceiptDocument({ receipt: buildReceipt(subscription), logo: Buffer.from("logo") }),
+      );
+    expect(print(PAID)).toContain("il active votre contrat");
+    expect(print(PAID_SUBSCRIPTION)).not.toContain("cotisation");
   });
 
   it("does not tell the staff that no beneficiary was named", () => {

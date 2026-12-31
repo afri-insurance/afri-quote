@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn() }));
 
+vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({}) }));
+
 vi.mock("server-only", () => ({}));
 vi.mock("next-auth", () => ({
   getServerSession: async () => ({ user: { id: "user-1" } }),
@@ -12,6 +14,7 @@ vi.mock("@/auth", () => ({ authOptions: {} }));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
   redirect: vi.fn(),
+  usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/actions/subscription.actions", () => ({}));
@@ -20,6 +23,7 @@ vi.mock("@/server/subscription/load-subscription-page", () => ({
 }));
 
 import SubscriptionPage from "@/app/(website)/souscription/[subscriptionId]/page";
+import PaymentPage from "@/app/(website)/souscription/[subscriptionId]/paiement/page";
 import SignaturePage from "@/app/(website)/souscription/[subscriptionId]/signature/page";
 
 /** 40 today, whatever the day of the test. */
@@ -46,12 +50,12 @@ async function show(page: (props: { params: Promise<{ subscriptionId: string }> 
 }
 
 describe("subscription pages, for Afrikids Etudes", () => {
-  beforeEach(() => {
+  const load = (overrides: object = {}) =>
     mocks.load.mockResolvedValue({
       id: "sub-1",
       productId: "etudes",
       selection: { age: AGE, paymentYears: 10, serviceYears: 4, annuity: 1_000_000 },
-      premiumAmount: 446_112,
+      premiumAmount: 37_176,
       status: "DETAILS_COMPLETED",
       persons: [
         person("CHILD", "Paul", "2018-02-03"),
@@ -59,7 +63,10 @@ describe("subscription pages, for Afrikids Etudes", () => {
       ],
       beneficiaries: [],
       customerEmail: "client@example.com",
+      ...overrides,
     });
+  beforeEach(() => {
+    load();
   });
 
   it("asks for the parent and the child, without named beneficiaries", async () => {
@@ -69,7 +76,7 @@ describe("subscription pages, for Afrikids Etudes", () => {
       "Enfant bénéficiaire",
       `${AGE} ans, comme dans votre devis`,
       "Moins de 21 ans",
-      "Première cotisation annuelle",
+      "Première cotisation mensuelle",
     ]) {
       expect(html).toContain(text);
     }
@@ -81,7 +88,24 @@ describe("subscription pages, for Afrikids Etudes", () => {
     const html = await show(SignaturePage);
     expect(html).toContain("Vérifiez et signez");
     expect(html).toContain("Assuré et bénéficiaire");
-    expect(html).toContain("/conditions-generales/etudes-cg-provisoire-1");
+    expect(html).toContain("/conditions-generales/hemle-cg-1");
     expect(html).not.toContain("Bénéficiaires en cas de décès");
+  });
+
+  it.each(["SIGNED", "PAID"])("explains what the payment is for (%s)", async (status) => {
+    load({ status });
+    const html = await show(PaymentPage);
+    expect(html).toContain("Ce paiement est votre première cotisation mensuelle");
+    expect(html).toContain("prélevées séparément");
+    expect(html.replace(/\s/g, " ")).toContain("37 176 FCFA");
+  });
+
+  it("says nothing more on the payment page of Hemlé", async () => {
+    load({
+      status: "SIGNED",
+      productId: "hemle",
+      selection: { formula: "CAPI", option: "ESSENTIEL", withChild: false },
+    });
+    expect(await show(PaymentPage)).not.toContain("cotisation");
   });
 });

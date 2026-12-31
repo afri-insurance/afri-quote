@@ -70,7 +70,7 @@ function describeEtudes(selection: unknown): SelectionLine[] | null {
       label: "Cotisation mensuelle",
       value: formatAutoAmount(breakdown.cotisation_mensuelle, devise),
     },
-    { label: "Payé en ligne", value: "Les 12 premières cotisations mensuelles" },
+    { label: "Payé en ligne", value: "La première cotisation mensuelle" },
   ];
 }
 

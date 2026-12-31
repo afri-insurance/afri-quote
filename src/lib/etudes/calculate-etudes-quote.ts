@@ -10,7 +10,6 @@ import {
   ETUDE_ENFANT_RENTE_REFERENCE,
 } from "@/lib/etudes/etude-enfant-bareme";
 import type {
-  EtudesQuoteBreakdown,
   EtudesQuoteCalculation,
   EtudesQuoteErrorCode,
   EtudesQuoteFormInput,
@@ -103,13 +102,6 @@ export function calculateEtudesQuote(
       },
     },
   };
-}
-
-/** What the customer pays online: the contributions of the first year. */
-export function getEtudesFirstAnnualContribution({
-  cotisation_mensuelle,
-}: Pick<EtudesQuoteBreakdown, "cotisation_mensuelle">): number {
-  return 12 * cotisation_mensuelle;
 }
 
 export function formatEtudesYears(years: number): string {

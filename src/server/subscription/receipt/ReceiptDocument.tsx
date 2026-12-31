@@ -58,6 +58,7 @@ export function ReceiptDocument({ receipt, logo }: { receipt: Receipt; logo: Buf
           <Text style={styles.noticeTitle}>
             Ce document est un reçu de paiement. Ce n&apos;est pas le contrat d&apos;assurance.
           </Text>
+          {receipt.paymentNotice && <Text>{toPdfText(receipt.paymentNotice)}</Text>}
           <Text>{CONTRACT_NOTICE}</Text>
         </View>
       </Page>

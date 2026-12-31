@@ -3,10 +3,7 @@
 import { QuoteDownloadStep } from "@/components/Quote/sections/QuoteDownloadStep";
 import { StartSubscriptionButton } from "@/components/Subscription/StartSubscriptionButton";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
-import {
-  formatEtudesYears,
-  getEtudesFirstAnnualContribution,
-} from "@/lib/etudes/calculate-etudes-quote";
+import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 import { buildQuoteDocument } from "@/lib/quote/download-quote-document";
 import { getSubscribableProduct } from "@/server/subscription/products";
 import type { EtudesQuoteResult } from "@/types/etudes-insurance";
@@ -58,16 +55,11 @@ export function EtudesQuoteDevisStep({
   // Display only: the server checks the switch again when the button is used.
   const canSubscribe = getSubscribableProduct("etudes") !== null;
 
-  const firstYear = formatAutoAmount(
-    getEtudesFirstAnnualContribution(breakdown),
-    quote.devise,
-  );
-
   return (
     <QuoteDownloadStep
       description={
         canSubscribe
-          ? `Souscrivez en ligne en payant la première cotisation annuelle, soit ${firstYear}, ou téléchargez votre devis indicatif.`
+          ? "Souscrivez en ligne en payant votre première cotisation mensuelle, ou téléchargez votre devis indicatif."
           : undefined
       }
       filename="devis-afrikids-etudes.txt"

@@ -48,6 +48,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
     ...receipt.persons.map((person): Row => [person.roleLabel, person.fullName]),
     ...paymentRows(receipt),
   ];
+  const notices = [receipt.paymentNotice, CONTRACT_NOTICE].filter((notice) => notice !== null);
   const contact = `Une question ? ${COMPANY.phone} - ${COMPANY.email}`;
 
   return {
@@ -57,8 +58,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
       "",
       intro,
       "",
-      CONTRACT_NOTICE,
-      "",
+      ...notices.flatMap((notice) => [notice, ""]),
       "Récapitulatif :",
       ...toText(rows),
       "",
@@ -73,7 +73,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
       title: "Votre souscription est confirmée",
       content: `<p>Bonjour <strong>${escapeHtml(firstName)}</strong>,</p>
       <p>${escapeHtml(intro)}</p>
-      ${toHtmlNotice(CONTRACT_NOTICE)}
+      ${notices.map(toHtmlNotice).join("\n      ")}
       ${toHtmlHeading("Récapitulatif")}
       ${toHtmlTable(rows)}
       <p style="margin-top:20px">${escapeHtml(attachmentsNote)}</p>

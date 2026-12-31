@@ -1,9 +1,6 @@
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { ETUDES_INSURANCE_PRODUCT_DATA } from "@/lib/constants/etudes_insurance";
-import {
-  formatEtudesYears,
-  getEtudesFirstAnnualContribution,
-} from "@/lib/etudes/calculate-etudes-quote";
+import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
 
 import { readEtudesSelection } from "./etudes-selection";
 import type { ContractProposalConfig, ProposalContent } from "./types";
@@ -26,18 +23,22 @@ function describe(selection: unknown): ProposalContent | null {
           `Cotisation : ${contribution} par mois pendant ${formatEtudesYears(breakdown.duree_paiement)}`,
         ].join("\n"),
         capital: annuity,
-        premium: getEtudesFirstAnnualContribution(breakdown),
+        premium: breakdown.cotisation_mensuelle,
       },
     ],
   };
 }
+
+/** Shown to the customer when paying and once paid. */
+export const ETUDES_PAYMENT_NOTICE =
+  "Ce paiement est votre première cotisation mensuelle : il active votre contrat. Les cotisations suivantes seront prélevées séparément.";
 
 /**
  * PROVISIONAL: the DCCM has not given the text of this contract yet. It only
  * repeats the rules of the product sheets.
  */
 export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "etudes-projet-provisoire-1",
+  version: "etudes-projet-provisoire-2",
   title: "Projet de contrat — Afrikids Etudes — Rente Éducation",
   reservation: "Document provisoire — texte à valider, sans valeur contractuelle",
   sections: [
@@ -52,8 +53,8 @@ export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
   labels: {
     beneficiaries: "Bénéficiaire de la rente",
     cover: "Rente annuelle",
-    premium: "Cotisation 1re année",
-    total: "Total première cotisation annuelle",
+    premium: "Première cotisation",
+    total: "Première cotisation mensuelle",
   },
   purpose: ETUDES_INSURANCE_PRODUCT_DATA.description,
   waitingPeriodMonths: null,
@@ -63,6 +64,7 @@ export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
     { label: "Renouvellement", value: "Contrat renouvelable" },
   ],
   legalNotices: [
+    "Le paiement en ligne est la première cotisation mensuelle : il active le contrat. Les cotisations suivantes seront prélevées séparément.",
     "L'assuré est le parent ou tuteur qui souscrit le contrat. Le bénéficiaire est l'enfant ; la rente est versée à son école.",
     "L'enfant doit être scolarisé et avoir moins de 21 ans à la souscription.",
     "Ce document est une proposition établie à partir de vos déclarations. Seul le contrat émis par l'assureur fait foi.",

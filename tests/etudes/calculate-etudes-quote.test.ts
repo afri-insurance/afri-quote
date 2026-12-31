@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateEtudesQuote,
-  getEtudesFirstAnnualContribution,
   getEtudesAgeOptions,
   getEtudesDureePaiementOptions,
   getEtudesDureeServiceOptions,
@@ -62,10 +61,6 @@ describe("calculateEtudesQuote", () => {
     expect(monthly(333_333)).toBe(12_392);
     expect(monthly(0)).toBe("INVALID_RENTE");
     expect(monthly(Number.NaN)).toBe("INVALID_RENTE");
-  });
-
-  it("counts twelve contributions for the first year", () => {
-    expect(getEtudesFirstAnnualContribution({ cotisation_mensuelle: 37_176 })).toBe(446_112);
   });
 
   it("finds an amount for every combination offered by the form", () => {

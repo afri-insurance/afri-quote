@@ -1,5 +1,6 @@
 import {
   validateBeneficiaries,
+  validateSchool,
   type Beneficiary,
   type BeneficiaryError,
 } from "./beneficiaries/validate-beneficiaries";
@@ -28,7 +29,7 @@ export interface PersonsUpdate {
   subscriptionId: string;
   userId: string;
   persons: CleanPerson[];
-  /** At least one, or none if the product has its own beneficiary (see beneficiaryRole). */
+  /** At least one. Only the school if the product has its own beneficiary (see beneficiaryRole). */
   beneficiaries: Beneficiary[];
   from: SubscriptionStatus;
   to: SubscriptionStatus;
@@ -127,7 +128,7 @@ export async function saveSubscriptionPersons(
     today: dependencies.today(),
   });
   const checkedBeneficiaries = product.beneficiaryRole
-    ? { ok: true as const, beneficiaries: [] }
+    ? validateSchool(input.beneficiaries)
     : validateBeneficiaries(input.beneficiaries);
   if (!checked.ok || !checkedBeneficiaries.ok) {
     return {

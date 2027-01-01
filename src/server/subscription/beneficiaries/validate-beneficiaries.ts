@@ -1,4 +1,4 @@
-import { cleanName, cleanText } from "../persons/field-rules";
+import { cleanAddress, cleanName, cleanText, NAME_MAX_LENGTH } from "../persons/field-rules";
 import { readField } from "../read-field";
 
 /** Most beneficiaries a customer can name (also checked by the database). */
@@ -21,7 +21,8 @@ export type BeneficiaryErrorCode =
   | "INVALID_NAME"
   | "INVALID_RELATIONSHIP"
   | "INVALID_SHARE"
-  | "SHARES_NOT_100";
+  | "SHARES_NOT_100"
+  | "INVALID_SCHOOL";
 
 /** One problem, tied to a line of the form (from 0) when it applies. */
 export interface BeneficiaryError {
@@ -43,6 +44,25 @@ export function parseShare(value: unknown): number | null {
 
 export function sharesAreComplete(shares: readonly number[]): boolean {
   return shares.reduce((sum, share) => sum + share, 0) === 100;
+}
+
+/** What is saved as the link of a school that receives the benefit. */
+const SCHOOL_RELATIONSHIP = "Établissement scolaire";
+
+/**
+ * School that receives the whole benefit of the child, for a product with its
+ * own beneficiary (see ProductConfig.beneficiaryRole): saved as the only line.
+ */
+export function validateSchool(raw: unknown): ValidateBeneficiariesResult {
+  const line: unknown = Array.isArray(raw) ? raw[0] : undefined;
+  // Same characters as an address: a name can start with a number.
+  const fullName = cleanAddress(readField(line, "fullName"));
+  return fullName !== null && fullName.length <= NAME_MAX_LENGTH
+    ? {
+        ok: true,
+        beneficiaries: [{ fullName, relationship: SCHOOL_RELATIONSHIP, sharePercent: 100 }],
+      }
+    : { ok: false, errors: [{ index: 0, field: "fullName", code: "INVALID_SCHOOL" }] };
 }
 
 /** A line of the form left empty. */

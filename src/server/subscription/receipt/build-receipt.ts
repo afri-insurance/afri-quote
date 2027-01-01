@@ -59,6 +59,8 @@ export interface Receipt {
   personsTitle: string;
   /** False when the product has its own beneficiary, who is among the persons. */
   hasNamedBeneficiaries: boolean;
+  /** School that receives the benefit, null if the product has none. */
+  school: string | null;
   /** Start of the contract, and end of the waiting period if there is one. */
   contractLines: SelectionLine[];
   amount: string;
@@ -123,6 +125,9 @@ export function buildReceipt(subscription: PaidSubscription): Receipt {
     persons,
     personsTitle: personsTitle(product?.beneficiaryRole),
     hasNamedBeneficiaries: !product?.beneficiaryRole,
+    school: product?.beneficiaryRole
+      ? (subscription.beneficiaries[0]?.fullName ?? null)
+      : null,
     contractLines: dates
       ? [
           { label: "Date d'effet", value: dates.effectiveDate },

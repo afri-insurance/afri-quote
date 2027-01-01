@@ -1,5 +1,6 @@
 import { Document, Page, Text, View } from "@react-pdf/renderer";
 
+import { SCHOOL_LABEL } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 
 import type { Receipt } from "./build-receipt";
@@ -41,6 +42,7 @@ export function ReceiptDocument({ receipt, logo }: { receipt: Receipt; logo: Buf
           {receipt.persons.map((person, index) => (
             <PdfLine key={index} label={person.roleLabel} value={person.fullName} />
           ))}
+          {receipt.school && <PdfLine label={SCHOOL_LABEL} value={receipt.school} />}
         </View>
 
         <View style={styles.section}>

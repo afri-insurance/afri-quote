@@ -16,7 +16,7 @@ import { getAgeRules } from "@/server/subscription/persons/age-rules";
 import { getRequiredRoles } from "@/server/subscription/persons/required-roles";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
 import { getProduct } from "@/server/subscription/products";
-import type { SubscriptionStatus } from "@/server/subscription/statuses";
+import { EDITABLE_STATUSES, type SubscriptionStatus } from "@/server/subscription/statuses";
 
 export const metadata: Metadata = {
   title: "Ma souscription | Afri Insurance",
@@ -74,8 +74,7 @@ export default async function SubscriptionPage({
   const summary = describeSelection(subscription.productId, subscription.selection) ?? [];
   const roles = getRequiredRoles(subscription.productId, subscription.selection) ?? [];
   const ageRules = product ? getAgeRules(product, subscription.selection) : {};
-  const isEditable =
-    subscription.status === "DRAFT" || subscription.status === "DETAILS_COMPLETED";
+  const isEditable = EDITABLE_STATUSES.includes(subscription.status);
 
   const paymentLinkLabel = PAYMENT_LINK_LABELS[subscription.status];
 

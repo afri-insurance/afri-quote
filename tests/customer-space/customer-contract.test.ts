@@ -83,6 +83,27 @@ describe("subscriptionsToContracts", () => {
   });
 
   it.each<[SubscriptionStatus, string]>([
+    ["DRAFT", "/souscription/sub1"],
+    ["DETAILS_COMPLETED", "/souscription/sub1/signature"],
+  ])("offers to resume or to change %s, in a menu", (status, resumeHref) => {
+    expect(show({ status }).menu).toEqual([
+      { label: "Reprendre ma souscription", href: resumeHref },
+      { label: "Modifier mes choix", href: "/souscription/sub1/modifier" },
+    ]);
+  });
+
+  it.each<SubscriptionStatus>(["SIGNED", "PAYMENT_PENDING", "PAID", "CONTRACT_ISSUED"])(
+    "has no menu once signed (%s)",
+    (status) => {
+      expect(show({ status }).menu).toBeUndefined();
+    },
+  );
+
+  it("has no menu for a product that cannot be subscribed online", () => {
+    expect(show({ productId: "other" }).menu).toBeUndefined();
+  });
+
+  it.each<[SubscriptionStatus, string]>([
     ["PAID", "Payé · contrat sous 48h"],
     ["CONTRACT_ISSUED", "Contrat émis"],
   ])("shows %s as a contract, with its detail and its receipt", (status, statusLabel) => {

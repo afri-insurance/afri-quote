@@ -18,6 +18,8 @@ export function daysAgo(days: number): Date {
 export function createFakeCreation(existing: UnpaidSubscription[] = []) {
   const saved: NewSubscription[] = [];
   const subscriptions = existing.map((subscription) => ({ ...subscription }));
+  /** Reasons added to the status history when a choice is replaced. */
+  const history: string[] = [];
   const askedFor: { userId: string; productId: string }[] = [];
 
   const dependencies: CreateSubscriptionDependencies = {
@@ -33,17 +35,20 @@ export function createFakeCreation(existing: UnpaidSubscription[] = []) {
           saved.push(subscription);
           return `sub-${saved.length}`;
         },
-        async replaceChoice(subscriptionId, choice) {
+        async replaceChoice(subscriptionId, choice, historyReason) {
           const found = subscriptions.find(({ id }) => id === subscriptionId);
           if (found?.status !== "DRAFT" && found?.status !== "DETAILS_COMPLETED") {
             return false;
           }
           Object.assign(found, choice);
+          if (historyReason !== null) {
+            history.push(historyReason);
+          }
           return true;
         },
       });
     },
   };
 
-  return { saved, subscriptions, askedFor, dependencies };
+  return { saved, subscriptions, history, askedFor, dependencies };
 }

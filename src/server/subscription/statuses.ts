@@ -18,6 +18,12 @@ export const SUBSCRIPTION_STATUSES = [
 
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
+/** Before the signature: the choice and the insured persons can still be changed. */
+export const EDITABLE_STATUSES: readonly SubscriptionStatus[] = [
+  "DRAFT",
+  "DETAILS_COMPLETED",
+];
+
 const ALLOWED_TRANSITIONS: Readonly<
   Record<SubscriptionStatus, readonly SubscriptionStatus[]>
 > = {

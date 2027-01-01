@@ -34,6 +34,8 @@ export interface CustomerContract {
   amount: number | null;
   /** Buttons of the line, in order. */
   actions: ContractAction[];
+  /** Choices of the drop-down menu beside the buttons. Missing: no menu. */
+  menu?: ContractAction[];
   /** null when there is no page to show. */
   detailHref: string | null;
 }

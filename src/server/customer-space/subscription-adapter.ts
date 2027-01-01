@@ -4,8 +4,8 @@ import {
   UNPAID_STATUSES,
 } from "@/server/subscription/open-subscription";
 import { describeSelection } from "@/server/subscription/pricing/describe-selection";
-import { getProduct } from "@/server/subscription/products";
-import type { SubscriptionStatus } from "@/server/subscription/statuses";
+import { getProduct, getSubscribableProduct } from "@/server/subscription/products";
+import { EDITABLE_STATUSES, type SubscriptionStatus } from "@/server/subscription/statuses";
 
 import {
   detailAction,
@@ -86,8 +86,26 @@ function describe(record: SubscriptionRecord): string | null {
   );
 }
 
+/** Not signed yet: resume it, or change the choice first. */
+function menuOf(
+  record: SubscriptionRecord,
+  href: string,
+  resume: ContractAction,
+): ContractAction[] | undefined {
+  const canChange =
+    EDITABLE_STATUSES.includes(record.status) &&
+    getSubscribableProduct(record.productId) !== null;
+  return canChange
+    ? [
+        { label: "Reprendre ma souscription", href: resume.href },
+        { label: "Modifier mes choix", href: `${href}/modifier` },
+      ]
+    : undefined;
+}
+
 function toContract(record: SubscriptionRecord, view: StatusView): CustomerContract {
   const href = `/souscription/${encodeURIComponent(record.id)}`;
+  const actions = view.actions(href);
   return {
     key: `subscription-${record.id}`,
     section: view.section,
@@ -98,7 +116,8 @@ function toContract(record: SubscriptionRecord, view: StatusView): CustomerContr
     date: record.createdAt,
     expiresAt: expiryDateOf(record),
     amount: record.premiumAmount,
-    actions: view.actions(href),
+    actions,
+    menu: menuOf(record, href, actions[0]),
     detailHref: view.section === "CONTRACT" ? href : null,
   };
 }

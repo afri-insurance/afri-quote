@@ -1,6 +1,7 @@
 import { Clock, FileText, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
+import { ContractMenu } from "@/components/CustomerSpace/ContractMenu";
 import Badge from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button";
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
@@ -102,6 +103,7 @@ function ContractRow({ contract }: { contract: CustomerContract }) {
         {actions.map((action) => (
           <ActionButton key={action.label} action={action} contractName={contractName} />
         ))}
+        {contract.menu && <ContractMenu items={contract.menu} contractName={contractName} />}
       </div>
     </li>
   );

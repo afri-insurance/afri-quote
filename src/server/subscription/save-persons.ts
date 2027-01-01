@@ -11,13 +11,7 @@ import {
   type PersonError,
 } from "./persons/validate-persons";
 import type { ProductConfig } from "./products/types";
-import { canTransition, type SubscriptionStatus } from "./statuses";
-
-/** Statuses in which the insured persons can still be changed. */
-const EDITABLE_STATUSES: readonly SubscriptionStatus[] = [
-  "DRAFT",
-  "DETAILS_COMPLETED",
-];
+import { canTransition, EDITABLE_STATUSES, type SubscriptionStatus } from "./statuses";
 
 /** Longest id accepted (size of the database column). */
 const MAX_ID_LENGTH = 191;

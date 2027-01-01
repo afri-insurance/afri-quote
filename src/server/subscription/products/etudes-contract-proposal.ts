@@ -1,6 +1,7 @@
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
 import { ETUDES_INSURANCE_PRODUCT_DATA } from "@/lib/constants/etudes_insurance";
 import { formatEtudesYears } from "@/lib/etudes/calculate-etudes-quote";
+import { ETUDE_ENFANT_AGE_MAX, ETUDE_ENFANT_AGE_MIN } from "@/lib/etudes/etude-enfant-bareme";
 
 import { readEtudesSelection } from "./etudes-selection";
 import type { ContractProposalConfig, ProposalContent } from "./types";
@@ -75,7 +76,8 @@ export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
   ],
   legalNotices: [
     "La rente est versée directement à l'établissement scolaire désigné à la souscription.",
-    "Souscription : parent/tuteur âgé de 20 à 65 ans ; enfant scolarisé de moins de 21 ans.",
+    // The ages of the rate table: what the website accepts.
+    `Souscription : parent/tuteur âgé de ${ETUDE_ENFANT_AGE_MIN} à ${ETUDE_ENFANT_AGE_MAX} ans ; enfant scolarisé de moins de 21 ans.`,
     "Droit de renonciation : 30 jours à compter du premier versement (Code CIMA et conditions générales).",
     "Exclusions : élève sanctionné disciplinairement par l'établissement ; exclusions prévues par le Code CIMA et les conditions générales.",
     "Documents en cas de sinistre : bulletin d'adhésion + acte de décès ; certificat médical en cas d'invalidité ; certificats de vie et de scolarité du bénéficiaire.",

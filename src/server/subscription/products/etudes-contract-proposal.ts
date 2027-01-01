@@ -12,15 +12,16 @@ function describe(selection: unknown): ProposalContent | null {
   }
   const { breakdown, devise } = choice.quote;
   const annuity = formatAutoAmount(breakdown.rente_annuelle, devise);
+  const maximum = formatAutoAmount(ETUDES_INSURANCE_PRODUCT_DATA.rente_annuelle, devise);
   const contribution = formatAutoAmount(breakdown.cotisation_mensuelle, devise);
   return {
     capitalByRole: { POLICYHOLDER: annuity },
     guarantees: [
       {
         label: [
-          "Décès ou Invalidité Absolue et Définitive (IAD)",
-          `Rente éducation versée pendant ${formatEtudesYears(breakdown.duree_service)}`,
-          `Cotisation : ${contribution} par mois pendant ${formatEtudesYears(breakdown.duree_paiement)}`,
+          "Décès toutes causes ou Invalidité Absolue et Définitive (IAD)",
+          `Rente annuelle versée à l'école pendant ${formatEtudesYears(breakdown.duree_service)} (montant choisi, jusqu'à ${maximum} par an)`,
+          `Cotisation mensuelle (barème officiel) : ${contribution} pendant ${formatEtudesYears(breakdown.duree_paiement)}`,
         ].join("\n"),
         capital: annuity,
         premium: breakdown.cotisation_mensuelle,
@@ -31,16 +32,14 @@ function describe(selection: unknown): ProposalContent | null {
 
 /** Shown to the customer when paying and once paid. */
 export const ETUDES_PAYMENT_NOTICE =
-  "Ce paiement est votre première cotisation mensuelle : il active votre contrat. Les cotisations suivantes seront prélevées séparément.";
+  "Cette cotisation mensuelle active votre contrat. Nos services vous contacteront pour le règlement des cotisations suivantes.";
 
-/**
- * PROVISIONAL: the DCCM has not given the text of this contract yet. It only
- * repeats the rules of the product sheets.
- */
+/** Contract proposal of Afrikids Etudes: "Conditions Particulières" given by the company. */
 export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
-  version: "etudes-projet-provisoire-2",
-  title: "Projet de contrat — Afrikids Etudes — Rente Éducation",
-  reservation: "Document provisoire — texte à valider, sans valeur contractuelle",
+  version: "etudes-conditions-particulieres-1",
+  title: "Conditions Particulières — AFRIKIDS ÉTUDES — Rente Éducation",
+  reservation:
+    "Proposition — sous réserve d'encaissement de la première cotisation mensuelle",
   sections: [
     "SUBSCRIBER",
     "INSURED",
@@ -53,21 +52,35 @@ export const ETUDES_CONTRACT_PROPOSAL: ContractProposalConfig = {
   labels: {
     beneficiaries: "Bénéficiaire de la rente",
     cover: "Rente annuelle",
-    premium: "Première cotisation",
+    premium: "Cotisation mensuelle",
     total: "Première cotisation mensuelle",
   },
-  purpose: ETUDES_INSURANCE_PRODUCT_DATA.description,
+  purpose:
+    "En cas de décès toutes causes ou d'invalidité absolue et définitive (IAD) du parent assuré pendant la période de garantie, AFRILIFE Insurance verse une rente annuelle à l'établissement scolaire de l'enfant bénéficiaire, pendant la durée de service choisie, afin d'assurer la continuité de sa scolarité.",
   waitingPeriodMonths: null,
   contractLife: [
     { label: "Date d'effet", value: "À la date du paiement" },
-    { label: "Durée du contrat", value: "1 an ferme" },
-    { label: "Renouvellement", value: "Contrat renouvelable" },
+    { label: "Durée du contrat", value: "1 an, renouvelable par tacite reconduction" },
+    { label: "Durée de service de la rente", value: "3, 4 ou 5 ans" },
+    {
+      label: "Durée de paiement",
+      value: "5 à 20 ans (au plus tard aux 65 ans du souscripteur)",
+    },
+    { label: "Périodicité de la cotisation", value: "Mensuelle" },
+    {
+      label: "Cotisations suivantes",
+      value:
+        "Le souscripteur est contacté par les services d'AFRILIFE pour leur règlement",
+    },
   ],
   legalNotices: [
-    "Le paiement en ligne est la première cotisation mensuelle : il active le contrat. Les cotisations suivantes seront prélevées séparément.",
-    "L'assuré est le parent ou tuteur qui souscrit le contrat. Le bénéficiaire est l'enfant ; la rente est versée à son école.",
-    "L'enfant doit être scolarisé et avoir moins de 21 ans à la souscription.",
-    "Ce document est une proposition établie à partir de vos déclarations. Seul le contrat émis par l'assureur fait foi.",
+    "La rente est versée directement à l'établissement scolaire désigné à la souscription.",
+    "Souscription : parent/tuteur âgé de 20 à 65 ans ; enfant scolarisé de moins de 21 ans.",
+    "Droit de renonciation : 30 jours à compter du premier versement (Code CIMA et conditions générales).",
+    "Exclusions : élève sanctionné disciplinairement par l'établissement ; exclusions prévues par le Code CIMA et les conditions générales.",
+    "Documents en cas de sinistre : bulletin d'adhésion + acte de décès ; certificat médical en cas d'invalidité ; certificats de vie et de scolarité du bénéficiaire.",
+    "Règlement : la rente est réglée sous 14 jours une fois le dossier complet ; les rentes annuelles sont versées au plus tard fin septembre de chaque année.",
+    "Ce document est une proposition établie à partir des déclarations du souscripteur. Seul le contrat émis par l'assureur fait foi.",
   ],
   describe,
 };

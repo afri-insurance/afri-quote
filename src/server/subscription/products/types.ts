@@ -93,8 +93,10 @@ export interface ProductConfig {
    */
   pricedAge?: (selection: unknown) => number | null;
   /**
-   * Role of the person who receives the benefit and is not insured. Without
-   * it, everyone is insured and the customer names the beneficiaries.
+   * Role of the person who benefits from the contract and is not insured. The
+   * benefit is paid to the school of this person: the customer names it, and it
+   * is saved as the only beneficiary. Without this role, everyone is insured
+   * and the customer names the beneficiaries.
    */
   beneficiaryRole?: InsuredRole;
   /** Maximum number of insured children (0 if the product has none). */

@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/button/Button";
 import { saveSubscriptionPersonsAction } from "@/actions/subscription.actions";
 import {
+  beneficiaryErrorMessage,
+  SCHOOL_LABEL,
+} from "@/lib/subscription/beneficiary-form-text";
+import {
   fieldsForRole,
   personErrorMessage,
 } from "@/lib/subscription/person-form-text";
@@ -98,7 +102,10 @@ interface InsuredPersonsFormProps {
   subscriptionId: string;
   blocks: PersonBlock[];
   initialValues: Partial<Record<InsuredRole, Partial<PersonValues>>>;
-  /** False when the product has its own beneficiary, who is among the blocks. */
+  /**
+   * False when the product has its own beneficiary, who is among the blocks:
+   * the form then asks for the school that receives the benefit.
+   */
   asksBeneficiaries: boolean;
   initialBeneficiaries: BeneficiaryValues[];
   alreadySaved: boolean;
@@ -163,7 +170,7 @@ export function InsuredPersonsForm({
         const result = await saveSubscriptionPersonsAction(
           subscriptionId,
           persons,
-          asksBeneficiaries ? beneficiaries : [],
+          beneficiaries,
         );
 
         if (result.ok) {
@@ -237,12 +244,34 @@ export function InsuredPersonsForm({
         </fieldset>
       ))}
 
-      {asksBeneficiaries && (
+      {asksBeneficiaries ? (
         <BeneficiariesFields
           values={beneficiaries}
           errors={beneficiaryErrors}
           onChange={changeBeneficiaries}
         />
+      ) : (
+        <fieldset className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+          <legend className="px-1 text-lg font-bold text-brand-secondary">
+            École de l&apos;enfant
+          </legend>
+          <FormField
+            id="school"
+            label={SCHOOL_LABEL}
+            type="text"
+            autoComplete="off"
+            placeholder="Ex. Lycée de Bonabéri, Douala"
+            value={beneficiaries[0].fullName}
+            onChange={(event) =>
+              setBeneficiaries([{ ...EMPTY_BENEFICIARY, fullName: event.target.value }])
+            }
+            hint="La rente est versée directement à cet établissement."
+            errorMessage={
+              beneficiaryErrors[0] && beneficiaryErrorMessage(beneficiaryErrors[0].code)
+            }
+            required
+          />
+        </fieldset>
       )}
 
       {generalError && (

@@ -61,7 +61,13 @@ describe("subscription pages, for Afrikids Etudes", () => {
         person("CHILD", "Paul", "2018-02-03"),
         person("POLICYHOLDER", "Awa", BIRTH_DATE),
       ],
-      beneficiaries: [],
+      beneficiaries: [
+        {
+          fullName: "Lycée d&Essai",
+          relationship: "Établissement scolaire",
+          sharePercent: 100,
+        },
+      ],
       customerEmail: "client@example.com",
       ...overrides,
     });
@@ -69,13 +75,15 @@ describe("subscription pages, for Afrikids Etudes", () => {
     load();
   });
 
-  it("asks for the parent and the child, without named beneficiaries", async () => {
+  it("asks for the parent, the child and the school, without named beneficiaries", async () => {
     const html = await show(SubscriptionPage);
     for (const text of [
       "Assuré principal (vous)",
       "Enfant bénéficiaire",
       `${AGE} ans, comme dans votre devis`,
       "Moins de 21 ans",
+      "Établissement scolaire",
+      'value="Lycée d&amp;Essai"',
       "Première cotisation mensuelle",
     ]) {
       expect(html).toContain(text);
@@ -84,10 +92,11 @@ describe("subscription pages, for Afrikids Etudes", () => {
     expect(html).not.toContain("Prime annuelle");
   });
 
-  it("shows the parent and the child before signing", async () => {
+  it("shows the parent, the child and the school before signing", async () => {
     const html = await show(SignaturePage);
     expect(html).toContain("Vérifiez et signez");
     expect(html).toContain("Assuré et bénéficiaire");
+    expect(html).toContain("Lycée d&amp;Essai");
     expect(html).toContain("/conditions-generales/hemle-cg-1");
     expect(html).not.toContain("Bénéficiaires en cas de décès");
   });
@@ -95,8 +104,9 @@ describe("subscription pages, for Afrikids Etudes", () => {
   it.each(["SIGNED", "PAID"])("explains what the payment is for (%s)", async (status) => {
     load({ status });
     const html = await show(PaymentPage);
-    expect(html).toContain("Ce paiement est votre première cotisation mensuelle");
-    expect(html).toContain("prélevées séparément");
+    expect(html).toContain(
+      "Cette cotisation mensuelle active votre contrat. Nos services vous contacteront pour le règlement des cotisations suivantes.",
+    );
     expect(html.replace(/\s/g, " ")).toContain("37 176 FCFA");
   });
 

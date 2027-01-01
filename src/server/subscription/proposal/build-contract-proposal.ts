@@ -1,5 +1,5 @@
 import { formatAutoAmount } from "@/lib/auto/format-auto-amount";
-import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
+import { DEFAULT_BENEFICIARIES, SCHOOL_LABEL } from "@/lib/subscription/beneficiary-form-text";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 
 import type { SubscriptionPageData } from "../load-subscription-page";
@@ -21,7 +21,7 @@ export interface ContractProposal {
   labels: ContractProposalConfig["labels"];
   /** Policyholder first, then spouse, parent and children. */
   insured: { roleLabel: string; fullName: string; birth: string; capital: string }[];
-  /** Then the heirs set by law, as in the official model of Hemlé. */
+  /** Then the heirs set by law, as in the official model of Hemlé, or the school of the child. */
   beneficiaries: SelectionLine[];
   purpose: string;
   contractLife: readonly SelectionLine[];
@@ -76,9 +76,13 @@ export function buildContractProposal(
     birth: `${formatBirthDate(person.birthDate)}\n${person.birthPlace}`,
   }));
   const beneficiaries = beneficiaryRole
-    ? lines
-        .filter((line) => line.role === beneficiaryRole)
-        .map((line) => ({ label: line.roleLabel, value: `${line.fullName}\n${line.birth}` }))
+    ? [
+        ...lines
+          .filter((line) => line.role === beneficiaryRole)
+          .map((line) => ({ label: line.roleLabel, value: `${line.fullName}\n${line.birth}` })),
+        // The review makes sure that there is one.
+        { label: SCHOOL_LABEL, value: review.beneficiaries[0].fullName },
+      ]
     : [
         ...review.beneficiaries.map((beneficiary) => ({
           label: `${beneficiary.fullName} (${beneficiary.relationship})`,

@@ -45,7 +45,7 @@ export interface SubscriptionReview {
   premiumAmount: number;
   /** Policyholder first, then spouse, parent and children. */
   persons: ReviewPerson[];
-  /** At least one, or none if the product has its own beneficiary (see beneficiaryRole). */
+  /** At least one. Only the school if the product has its own beneficiary (see beneficiaryRole). */
   beneficiaries: Beneficiary[];
   /** Versions of the documents the customer can read before signing. */
   documents: { proposalVersion: string; generalTermsVersion: string };
@@ -124,12 +124,9 @@ export function buildSubscriptionReview(
     return INVALID_DATA;
   }
 
-  // None: saved before a beneficiary was required, the customer must name one.
+  // None: saved before a beneficiary (or the school) was required, the customer must name one.
   const { beneficiaries } = subscription;
-  if (
-    !product.beneficiaryRole &&
-    !sharesAreComplete(beneficiaries.map((line) => line.sharePercent))
-  ) {
+  if (!sharesAreComplete(beneficiaries.map((line) => line.sharePercent))) {
     return INVALID_DATA;
   }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import AvatarText from "@/components/ui/avatar/AvatarText";
 import Badge from "@/components/ui/badge/Badge";
-import { BENEFICIARIES_TITLE } from "@/lib/subscription/beneficiary-form-text";
+import { BENEFICIARIES_TITLE, SCHOOL_LABEL } from "@/lib/subscription/beneficiary-form-text";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 import type { Beneficiary } from "@/server/subscription/beneficiaries/validate-beneficiaries";
 import type { InsuredRole } from "@/server/subscription/products/types";
@@ -38,9 +38,11 @@ function ReviewSection({
 function PersonCard({
   person,
   beneficiaryRole,
+  school,
 }: {
   person: ReviewPerson;
   beneficiaryRole?: InsuredRole;
+  school?: string;
 }) {
   const details = [
     { label: "Téléphone", value: person.phone },
@@ -48,6 +50,7 @@ function PersonCard({
     { label: "NIU", value: person.taxId },
     { label: "Adresse", value: person.address },
     { label: "Profession", value: person.occupation },
+    { label: SCHOOL_LABEL, value: person.role === beneficiaryRole ? school : null },
   ].filter((detail) => detail.value);
 
   return (
@@ -87,21 +90,31 @@ function PersonCard({
   );
 }
 
-/** Persons of the contract, as reviewed before signing. `beneficiaryRole`: see ProductConfig. */
+/**
+ * Persons of the contract, as reviewed before signing. `beneficiaryRole`: see
+ * ProductConfig; `school`: the one of this person.
+ */
 export function PersonsReview({
   persons,
   beneficiaryRole,
+  school,
   editHref,
 }: {
   persons: readonly ReviewPerson[];
   beneficiaryRole?: InsuredRole;
+  school?: string;
   editHref: string;
 }) {
   return (
     <ReviewSection title={personsTitle(beneficiaryRole)} editHref={editHref}>
       <ul className="space-y-4">
         {persons.map((person, index) => (
-          <PersonCard key={index} person={person} beneficiaryRole={beneficiaryRole} />
+          <PersonCard
+            key={index}
+            person={person}
+            beneficiaryRole={beneficiaryRole}
+            school={school}
+          />
         ))}
       </ul>
     </ReviewSection>

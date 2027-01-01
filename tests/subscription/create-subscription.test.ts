@@ -120,6 +120,9 @@ describe("createSubscription with a subscription in progress", () => {
       expect(fake.subscriptions).toEqual([
         existing({ status, selection: VALID_SELECTION, premiumAmount: 4_500 }),
       ]);
+      expect(fake.history).toEqual([
+        'Choice changed, before: 20000 FCFA {"formula":"COUPLE","option":"CONFORT","withChild":true}',
+      ]);
     },
   );
 
@@ -136,6 +139,7 @@ describe("createSubscription with a subscription in progress", () => {
       });
       expect(fake.saved).toHaveLength(0);
       expect(fake.subscriptions).toEqual([existing({ status })]);
+      expect(fake.history).toEqual([]);
     },
   );
 

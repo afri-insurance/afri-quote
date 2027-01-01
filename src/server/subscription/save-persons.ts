@@ -1,5 +1,6 @@
 import {
   validateBeneficiaries,
+  validateSchool,
   type Beneficiary,
   type BeneficiaryError,
 } from "./beneficiaries/validate-beneficiaries";
@@ -11,13 +12,7 @@ import {
   type PersonError,
 } from "./persons/validate-persons";
 import type { ProductConfig } from "./products/types";
-import { canTransition, type SubscriptionStatus } from "./statuses";
-
-/** Statuses in which the insured persons can still be changed. */
-const EDITABLE_STATUSES: readonly SubscriptionStatus[] = [
-  "DRAFT",
-  "DETAILS_COMPLETED",
-];
+import { canTransition, EDITABLE_STATUSES, type SubscriptionStatus } from "./statuses";
 
 /** Longest id accepted (size of the database column). */
 const MAX_ID_LENGTH = 191;
@@ -34,7 +29,7 @@ export interface PersonsUpdate {
   subscriptionId: string;
   userId: string;
   persons: CleanPerson[];
-  /** At least one, or none if the product has its own beneficiary (see beneficiaryRole). */
+  /** At least one. Only the school if the product has its own beneficiary (see beneficiaryRole). */
   beneficiaries: Beneficiary[];
   from: SubscriptionStatus;
   to: SubscriptionStatus;
@@ -133,7 +128,7 @@ export async function saveSubscriptionPersons(
     today: dependencies.today(),
   });
   const checkedBeneficiaries = product.beneficiaryRole
-    ? { ok: true as const, beneficiaries: [] }
+    ? validateSchool(input.beneficiaries)
     : validateBeneficiaries(input.beneficiaries);
   if (!checked.ok || !checkedBeneficiaries.ok) {
     return {

@@ -105,6 +105,7 @@ export default async function SubscriptionSignaturePage({
           <PersonsReview
             persons={review.persons}
             beneficiaryRole={product.beneficiaryRole}
+            school={product.beneficiaryRole && review.beneficiaries[0].fullName}
             editHref={detailsPage}
           />
           {!product.beneficiaryRole && (

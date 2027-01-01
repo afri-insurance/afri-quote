@@ -27,12 +27,16 @@ interface EtudesQuoteFormStepProps {
   /** Why the answers found in the URL were refused, if they were */
   errorMessage?: string | null;
   onSubmit: (form: EtudesQuoteFormInput, quote: EtudesQuoteResult) => void;
+  submitLabel?: string;
+  isSubmitting?: boolean;
 }
 
 export function EtudesQuoteFormStep({
   initialForm,
   errorMessage,
   onSubmit,
+  submitLabel = "Obtenir un devis",
+  isSubmitting = false,
 }: EtudesQuoteFormStepProps) {
   const ageOptions = useMemo(() => getEtudesAgeOptions(), []);
   const dureeServiceOptions = useMemo(() => getEtudesDureeServiceOptions(), []);
@@ -157,7 +161,8 @@ export function EtudesQuoteFormStep({
       <QuoteStepNavigation
         showPrevious={false}
         onNext={handleSubmit}
-        nextLabel="Obtenir un devis"
+        nextLabel={submitLabel}
+        isSubmitting={isSubmitting}
         nextDisabled={!canSubmit}
       />
     </div>

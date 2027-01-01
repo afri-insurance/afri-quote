@@ -1,3 +1,4 @@
+import { SCHOOL_LABEL } from "@/lib/subscription/beneficiary-form-text";
 import { CONTRACT_NOTICE } from "@/lib/subscription/contract-notice";
 import {
   buildEmailHtml,
@@ -27,6 +28,11 @@ function subscriptionRows(receipt: Receipt): Row[] {
   ];
 }
 
+/** Empty for a product that pays no school. */
+function schoolRows({ school }: Receipt): Row[] {
+  return school ? [[SCHOOL_LABEL, school]] : [];
+}
+
 function paymentRows(receipt: Receipt): Row[] {
   return [
     ["Prime payée", receipt.amount],
@@ -46,6 +52,7 @@ export function buildCustomerEmail(receipt: Receipt): Omit<Email, "to" | "attach
     ...subscriptionRows(receipt),
     ["Souscripteur", `${firstName} ${lastName}`],
     ...receipt.persons.map((person): Row => [person.roleLabel, person.fullName]),
+    ...schoolRows(receipt),
     ...paymentRows(receipt),
   ];
   const notices = [receipt.paymentNotice, CONTRACT_NOTICE].filter((notice) => notice !== null);
@@ -94,6 +101,7 @@ export function buildStaffEmail(receipt: Receipt): Omit<Email, "to" | "attachmen
       ...toText([
         ["Produit", receipt.productName],
         ["Souscripteur", `${firstName} ${lastName}`],
+        ...schoolRows(receipt),
         ["Prime payée", receipt.amount],
       ]),
       "",

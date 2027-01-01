@@ -1,3 +1,4 @@
+import { MAX_REASON_LENGTH } from "./change-status";
 import { pickInProgress } from "./open-subscription";
 import { priceSelection } from "./pricing";
 import type { ProductConfig } from "./products/types";
@@ -37,10 +38,15 @@ export interface SubscriptionCreationStore {
    */
   createSubscription(subscription: NewSubscription): Promise<string>;
   /**
-   * Replaces the choice of a subscription, which counts as activity.
+   * Replaces the choice of a subscription, which counts as activity, and adds
+   * `historyReason` to its status history (null: nothing to add).
    * Returns false, and changes nothing, if it is already signed.
    */
-  replaceChoice(subscriptionId: string, choice: SubscriptionChoice): Promise<boolean>;
+  replaceChoice(
+    subscriptionId: string,
+    choice: SubscriptionChoice,
+    historyReason: string | null,
+  ): Promise<boolean>;
 }
 
 /**
@@ -90,6 +96,30 @@ function isSameSelection(
 }
 
 /**
+ * What to keep in the history when a choice is replaced: the previous one and
+ * its price. Null if nothing changes. The age is left out: the history never
+ * holds personal data.
+ */
+export function describeReplacedChoice(
+  previous: Pick<UnpaidSubscription, "selection" | "premiumAmount">,
+  choice: SubscriptionChoice,
+): string | null {
+  if (
+    previous.premiumAmount === choice.premiumAmount &&
+    isSameSelection(previous.selection, choice.selection)
+  ) {
+    return null;
+  }
+  const selection = JSON.stringify(previous.selection, (field, value) =>
+    field === "age" ? undefined : value,
+  );
+  return `Choice changed, before: ${previous.premiumAmount} FCFA ${selection}`.slice(
+    0,
+    MAX_REASON_LENGTH,
+  );
+}
+
+/**
  * Starts a subscription from what the customer selected, or resumes the one in
  * progress for this product: a customer has at most one.
  * The premium is always computed here, never taken from the browser.
@@ -128,7 +158,9 @@ export async function createSubscription(
     }
 
     // Not signed yet: the persons already typed are kept, with the new choice.
-    if (await store.replaceChoice(current.id, { selection, premiumAmount })) {
+    if (
+      await store.replaceChoice(current.id, priced, describeReplacedChoice(current, priced))
+    ) {
       return {
         ok: true,
         subscriptionId: current.id,

@@ -1,4 +1,4 @@
-import { DEFAULT_BENEFICIARIES } from "@/lib/subscription/beneficiary-form-text";
+import { DEFAULT_BENEFICIARIES, SCHOOL_LABEL } from "@/lib/subscription/beneficiary-form-text";
 import { formatBirthDate } from "@/lib/subscription/subscription-display";
 import type { Row } from "@/server/email/email-layout";
 
@@ -65,14 +65,19 @@ export function buildBulletin(subscription: PaidSubscription, receipt: Receipt):
       },
       {
         title: receipt.personsTitle,
-        rows: receipt.persons.map((person): Row => [
-          person.roleLabel,
-          [
-            person.fullName,
-            `Date de naissance : ${formatBirthDate(person.birthDate)}`,
-            `Lieu de naissance : ${person.birthPlace ?? NOT_GIVEN}`,
-          ].join("\n"),
-        ]),
+        rows: [
+          ...receipt.persons.map((person): Row => [
+            person.roleLabel,
+            [
+              person.fullName,
+              `Date de naissance : ${formatBirthDate(person.birthDate)}`,
+              `Lieu de naissance : ${person.birthPlace ?? NOT_GIVEN}`,
+            ].join("\n"),
+          ]),
+          ...(receipt.hasNamedBeneficiaries
+            ? []
+            : [[SCHOOL_LABEL, receipt.school ?? NOT_GIVEN] satisfies Row]),
+        ],
       },
       ...(receipt.hasNamedBeneficiaries ? [beneficiariesSection(beneficiaries)] : []),
       {

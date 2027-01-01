@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 import type { RunExclusively, SubscriptionCreationStore } from "./create-subscription";
 import { UNPAID_STATUSES } from "./open-subscription";
-import { statusCodeOf, statusIdOf } from "./statuses";
+import { EDITABLE_STATUSES, statusCodeOf, statusIdOf } from "./statuses";
 
 function createStore(tx: Prisma.TransactionClient): SubscriptionCreationStore {
   return {
@@ -50,16 +50,34 @@ function createStore(tx: Prisma.TransactionClient): SubscriptionCreationStore {
       return created.id;
     },
 
-    async replaceChoice(subscriptionId, choice) {
+    async replaceChoice(subscriptionId, choice, historyReason) {
       // The condition on the status protects what the customer signed.
       const updated = await tx.subscription.updateMany({
         where: {
           id: subscriptionId,
-          statusId: { in: [statusIdOf("DRAFT"), statusIdOf("DETAILS_COMPLETED")] },
+          statusId: { in: EDITABLE_STATUSES.map(statusIdOf) },
         },
         data: { quoteSelection: choice.selection, premiumAmount: choice.premiumAmount },
       });
-      return updated.count === 1;
+      if (updated.count !== 1) {
+        return false;
+      }
+      if (historyReason !== null) {
+        // The update above locked the row: this is still its status.
+        const { statusId } = await tx.subscription.findUniqueOrThrow({
+          where: { id: subscriptionId },
+          select: { statusId: true },
+        });
+        await tx.subscriptionStatusHistory.create({
+          data: {
+            subscriptionId,
+            fromStatusId: statusId,
+            toStatusId: statusId,
+            reason: historyReason,
+          },
+        });
+      }
+      return true;
     },
   };
 }

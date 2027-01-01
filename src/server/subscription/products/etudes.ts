@@ -13,7 +13,7 @@ export const ETUDES: ProductConfig = {
   id: "etudes",
   name: "Afrikids Etudes",
   company: "AFRILIFE",
-  onlineSubscriptionEnabled: false,
+  onlineSubscriptionEnabled: true,
   ageRules: {
     POLICYHOLDER: { min: ETUDE_ENFANT_AGE_MIN, max: ETUDE_ENFANT_AGE_MAX },
     CHILD: { min: 0, max: 20 },
@@ -28,7 +28,6 @@ export const ETUDES: ProductConfig = {
   contractProposal: ETUDES_CONTRACT_PROPOSAL,
   toConfirm: [
     "General terms: those of Hemlé for now. They describe a lump sum, and premiums paid once or yearly (article 18), not an annuity with monthly contributions",
-    "Age of the parent: 20 to 65 in the contract proposal, 20 to 60 in the rate table (used here: no price after 60)",
     "Age used by the rate table: completed years on the day of the subscription is an assumption",
     "Other annuities than 1 000 000 FCFA: amounts offered, and rounding of the contribution",
     "Waiting period: none, since the sheets say that the cover starts with the payment",

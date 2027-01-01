@@ -83,11 +83,20 @@ const PAID = {
 };
 
 describe("Afrikids Etudes: product", () => {
-  it("is known, but closed to online subscription", () => {
+  it("is open to online subscription", () => {
     expect(getProduct("etudes")).toBe(ETUDES);
     expect(ETUDES.company).toBe("AFRILIFE");
-    expect(ETUDES.onlineSubscriptionEnabled).toBe(false);
-    expect(getSubscribableProduct("etudes")).toBeNull();
+    expect(ETUDES.onlineSubscriptionEnabled).toBe(true);
+    expect(getSubscribableProduct("etudes")).toBe(ETUDES);
+  });
+
+  it("announces the ages that the website accepts: 20 to 60", () => {
+    expect(ETUDES.ageRules.POLICYHOLDER).toEqual({ min: 20, max: 60 });
+    expect(ETUDES.contractProposal.legalNotices.join("\n")).toContain(
+      "parent/tuteur âgé de 20 à 60 ans",
+    );
+    const price = (age: number) => priceSelection("etudes", { ...SELECTION, age, paymentYears: 5 });
+    expect([19, 20, 60, 61].map((age) => price(age) !== null)).toEqual([false, true, true, false]);
   });
 
   it("uses the general terms of Hemlé for now", async () => {
